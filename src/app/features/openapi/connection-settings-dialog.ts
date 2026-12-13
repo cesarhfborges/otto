@@ -63,7 +63,7 @@ const locationValidator = (control: AbstractControl): ValidationErrors | null =>
                         <p class="m-0 text-sm text-muted-color">Automatically check for spec changes at a regular interval while the app is open and the collection is in the active workspace.</p>
                     </div>
                     <div class="flex-none">
-                        <p-toggleswitch size="large" formControlName="autoCheck" inputId="auto-check" ariaLabelledBy="auto-check-label" />
+                        <p-toggleswitch class="shrink-0" size="large" formControlName="autoCheck" inputId="auto-check" ariaLabelledBy="auto-check-label" />
                     </div>
                 </div>
 
@@ -86,7 +86,7 @@ const locationValidator = (control: AbstractControl): ValidationErrors | null =>
                         <p id="preserve-values-help" class="m-0 text-sm text-muted-color">When applying spec updates, keep param, header and form values, credentials, bodies and fields edited in the collection. Off replaces the whole request.</p>
                     </div>
                     <div class="flex-none">
-                        <p-toggleswitch size="large" formControlName="preserveValues" inputId="preserve-values" ariaLabelledBy="preserve-values-label" />
+                        <p-toggleswitch class="shrink-0" size="large" formControlName="preserveValues" inputId="preserve-values" ariaLabelledBy="preserve-values-label" />
                     </div>
                 </div>
 

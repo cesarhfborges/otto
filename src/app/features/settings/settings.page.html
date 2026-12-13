@@ -339,7 +339,7 @@
                                     updates the other. When off, the URL shows only the address; the params are always
                                     sent.</p>
                             </div>
-                            <p-toggleswitch formControlName="showQueryInUrl" inputId="show-query"
+                            <p-toggleswitch class="shrink-0" formControlName="showQueryInUrl" inputId="show-query"
                                             ariaLabelledBy="show-query-label" />
                         </div>
                         <div formGroupName="appearance"
@@ -350,7 +350,7 @@
                                     response Headers tab, also list the headers sent with the request, next to the ones
                                     the server returned.</p>
                             </div>
-                            <p-toggleswitch formControlName="showRequestHeaders" inputId="show-request-headers"
+                            <p-toggleswitch class="shrink-0" formControlName="showRequestHeaders" inputId="show-request-headers"
                                             ariaLabelledBy="show-request-headers-label" />
                         </div>
                         <div formGroupName="appearance"
@@ -361,7 +361,7 @@
                                     response Cookies tab, also list the cookies sent with the request (Cookie header),
                                     next to the ones the server set.</p>
                             </div>
-                            <p-toggleswitch formControlName="showRequestCookies" inputId="show-request-cookies"
+                            <p-toggleswitch class="shrink-0" formControlName="showRequestCookies" inputId="show-request-cookies"
                                             ariaLabelledBy="show-request-cookies-label" />
                         </div>
                         <fieldset formGroupName="appearance"
@@ -419,7 +419,7 @@
                                         <p class="m-0 mt-0.5 text-sm text-muted-color">HTTP, HTTPS and SOCKS5
                                             (socks5://user:pass&#64;host:1080) proxies are supported.</p>
                                     </div>
-                                    <p-toggleswitch formControlName="enabled" inputId="proxy-enabled"
+                                    <p-toggleswitch class="shrink-0" formControlName="enabled" inputId="proxy-enabled"
                                                     ariaLabelledBy="proxy-enabled-label" />
                                 </div>
                                 <div class="flex flex-col gap-2 px-4 py-3" [formGroup]="proxyAddress">
@@ -479,7 +479,7 @@
                                             <p class="m-0 mt-0.5 text-sm text-muted-color">Reject servers whose
                                                 certificate cannot be verified.</p>
                                         </div>
-                                        <p-toggleswitch formControlName="verifyCertificates"
+                                        <p-toggleswitch class="shrink-0" formControlName="verifyCertificates"
                                                         inputId="verify-certificates"
                                                         ariaLabelledBy="verify-certificates-label" />
                                     </div>
@@ -564,14 +564,14 @@
                                         <label for="updates-auto-check" class="font-medium">Check for updates automatically</label>
                                         <p id="updates-auto-check-help" class="m-0 mt-0.5 text-sm text-muted-color">On startup and every 6 hours. When off, Otto never checks on its own.</p>
                                     </div>
-                                    <p-toggleswitch inputId="updates-auto-check" formControlName="autoCheck" />
+                                    <p-toggleswitch class="shrink-0" inputId="updates-auto-check" formControlName="autoCheck" />
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
                                     <div>
                                         <label for="updates-auto-download" class="font-medium">Download updates automatically</label>
                                         <p id="updates-auto-download-help" class="m-0 mt-0.5 text-sm text-muted-color">Downloads in the background; the update is installed when you restart Otto.</p>
                                     </div>
-                                    <p-toggleswitch inputId="updates-auto-download" formControlName="autoDownload" />
+                                    <p-toggleswitch class="shrink-0" inputId="updates-auto-download" formControlName="autoDownload" />
                                 </div>
                             </div>
                         </section>

@@ -124,7 +124,7 @@ function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
             }
             @if (mode() === 'preview' && kind() === 'html') {
                 <div class="ms-auto flex items-center gap-2">
-                    <p-toggleswitch inputId="response-external" [(ngModel)]="external" ariaLabelledBy="response-external-label" />
+                    <p-toggleswitch class="shrink-0" inputId="response-external" [(ngModel)]="external" ariaLabelledBy="response-external-label" />
                     <label id="response-external-label" for="response-external" class="text-xs">Load external images and styles</label>
                 </div>
             }

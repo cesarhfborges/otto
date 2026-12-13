@@ -67,7 +67,7 @@ const formatMb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)} M
                     }
 
                     <div class="flex items-center gap-2 border-t border-surface-200 pt-3 dark:border-surface-700">
-                        <p-toggleswitch inputId="update-auto-check" [ngModel]="autoCheck()" (ngModelChange)="setAutoCheck($event)" />
+                        <p-toggleswitch class="shrink-0" inputId="update-auto-check" [ngModel]="autoCheck()" (ngModelChange)="setAutoCheck($event)" />
                         <label for="update-auto-check" class="text-sm">Check for updates automatically</label>
                     </div>
                 </div>
