@@ -20,6 +20,7 @@ function parseAvatarLeniently(raw: unknown): Pick<CollectionManifest, 'avatar'> 
         return {};
     }
 }
+
 const REQUEST_EXTENSION = '.yaml';
 /** Começa com `_`, que o `slugify` nunca gera: não colide com arquivos de requisição criados pelo app. */
 const FOLDER_FILE = '_folder.yaml';

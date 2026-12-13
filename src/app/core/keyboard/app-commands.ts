@@ -1,6 +1,4 @@
 import { DestroyRef, inject } from '@angular/core';
-import { copyLineDown } from '@codemirror/commands';
-import { EditorView } from '@codemirror/view';
 import type { CommandId } from '@shared/models';
 import { MessageService } from 'primeng/api';
 import { SettingsDialog } from '../../features/settings/settings-dialog.service';
@@ -108,15 +106,28 @@ export function registerAppCommands(): void {
     registerCommand('collection.import', { run: () => ui.importCollectionDialog.set(true) });
     registerCommand('collection.overview', { when: () => !!tabs.context(), run: () => tabs.open({ kind: 'collection', title: 'Overview', collectionId: tabs.context() }) });
 
-    // Editores de código (scripts, body…): duplica a linha (ou a seleção) para baixo. Campos de uma linha ficam de fora.
-    const focusedCodeEditor = ({ target }: CommandContext): EditorView | null => {
+    // Editores de código (scripts, body…): duplica a linha (ou a seleção) para baixo. Campos de uma linha e
+    // editores somente leitura ficam de fora. A checagem olha só o DOM: o CodeMirror é carregado no `run`,
+    // para não entrar no carregamento inicial do app.
+    const focusedCodeEditor = ({ target }: CommandContext): HTMLElement | null => {
         const dom = target?.closest<HTMLElement>('.cm-editor');
-        const view = dom ? EditorView.findFromDOM(dom) : null;
+        const content = dom?.querySelector<HTMLElement>('.cm-content');
 
-        return view && !view.state.readOnly && view.contentDOM.getAttribute('aria-multiline') !== 'false' ? view : null;
+        return content?.contentEditable === 'true' && content.getAttribute('aria-multiline') !== 'false' ? dom! : null;
     };
 
-    registerCommand('editor.duplicateLine', { when: (context) => !!focusedCodeEditor(context), run: (context) => copyLineDown(focusedCodeEditor(context)!) });
+    registerCommand('editor.duplicateLine', {
+        when: (context) => !!focusedCodeEditor(context),
+        run: async (context) => {
+            const dom = focusedCodeEditor(context);
+            const [{ EditorView }, { copyLineDown }] = await Promise.all([import('@codemirror/view'), import('@codemirror/commands')]);
+            const view = dom && EditorView.findFromDOM(dom);
+
+            if (view) {
+                copyLineDown(view);
+            }
+        }
+    });
     registerCommand('collection.security', { when: () => !!tabs.context(), run: () => scriptSecurity.openSecurity(tabs.context()!) });
 
     const focusSidebar = (filter: boolean) => () => {
