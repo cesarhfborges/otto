@@ -248,12 +248,19 @@ export function parseCurl(command: string): CurlImport {
         data.length = 0;
     }
 
-    // Bearer no header vira a autenticação da requisição.
-    const authorization = headers.findIndex((header) => header.key.toLowerCase() === 'authorization' && /^bearer\s+/i.test(header.value));
+    // Um header `Authorization` explícito prevalece sobre o `-u`, como no curl. Bearer vira a
+    // autenticação da requisição; outros esquemas ficam como header (e o `-u` é ignorado).
+    const authorization = headers.findIndex((header) => header.key.toLowerCase() === 'authorization');
 
-    if (authorization >= 0 && auth.type === 'none') {
-        auth = { type: 'bearer', token: headers[authorization]!.value.replace(/^bearer\s+/i, '') };
-        headers.splice(authorization, 1);
+    if (authorization >= 0) {
+        const value = headers[authorization]!.value;
+
+        if (/^bearer\s+/i.test(value)) {
+            auth = { type: 'bearer', token: value.replace(/^bearer\s+/i, '') };
+            headers.splice(authorization, 1);
+        } else {
+            auth = { type: 'none' };
+        }
     }
 
     const contentType = headers.find((header) => header.key.toLowerCase() === 'content-type')?.value ?? '';
