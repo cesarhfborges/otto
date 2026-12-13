@@ -226,13 +226,48 @@ export class ResponsesState implements ResponseAccess {
         }
 
         result = withLogs(result, preLogs, postLogs);
-        this.history.record(collectionId, path, request, result);
 
-        // Ignora se, nesse meio-tempo, uma nova execução substituiu esta.
-        const current = this.get(key);
+        // A requisição pode ter sido renomeada ou movida durante o envio: vale a chave atual
+        // desta execução. Sem ela, uma nova execução já substituiu esta (ou o arquivo saiu).
+        const current = this.keyOf(request.id) ?? key;
 
-        if (current?.status === 'sending' && current.requestId === request.id) {
-            this.set(key, { status: 'done', result, receivedAt: Date.now() });
+        this.history.record(collectionId, current.slice(collectionId.length + 1), request, result);
+
+        if (this.keyOf(request.id)) {
+            this.set(current, { status: 'done', result, receivedAt: Date.now() });
+        }
+    }
+
+    /** Chave da execução em andamento com este id, onde quer que ela esteja agora. */
+    private keyOf(requestId: string): string | null {
+        for (const [key, entry] of this.entries()) {
+            if (entry.status === 'sending' && entry.requestId === requestId) {
+                return key;
+            }
+        }
+
+        return null;
+    }
+
+    /** Arquivo ou pasta renomeado/movido: as respostas (inclusive envios em andamento) seguem o novo caminho. */
+    relocate(collectionId: EntityId, from: string, to: string): void {
+        const prefix = responseKey(collectionId, from);
+        const moved = (key: string) => key === prefix || key.startsWith(`${prefix}/`);
+
+        if ([...this.entries().keys()].some(moved)) {
+            this.entries.update((entries) => new Map([...entries].map(([key, entry]) => [moved(key) ? responseKey(collectionId, to) + key.slice(prefix.length) : key, entry])));
+        }
+    }
+
+    /** Esquece as respostas de um arquivo, de uma pasta ou (sem `path`) da coleção inteira. Envios em andamento são cancelados. */
+    forget(collectionId: EntityId, path?: string): void {
+        const prefix = path === undefined ? `${collectionId}:` : responseKey(collectionId, path);
+        const gone = (key: string) => (path === undefined ? key.startsWith(prefix) : key === prefix || key.startsWith(`${prefix}/`));
+        const keys = [...this.entries().keys()].filter(gone);
+
+        if (keys.length) {
+            keys.forEach((key) => this.cancel(key));
+            this.entries.update((entries) => new Map([...entries].filter(([key]) => !gone(key))));
         }
     }
 

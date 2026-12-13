@@ -14,6 +14,7 @@ import { CollectionFilesGateway } from '../../core/ports';
 import { CollectionsState } from '../../core/state/collections.state';
 import { ConfirmState } from '../../core/state/confirm.state';
 import { draftKey, RequestDraftsState } from '../../core/state/request-drafts.state';
+import { ResponsesState } from '../../core/state/responses.state';
 import { TabsState } from '../../core/state/tabs.state';
 import { UiState } from '../../core/state/ui.state';
 import { MethodBadge } from '../../shared/method-badge';
@@ -205,6 +206,7 @@ export class CollectionsSidebar {
     private readonly files = inject(CollectionFilesGateway);
     private readonly confirm = inject(ConfirmState);
     private readonly drafts = inject(RequestDraftsState);
+    private readonly responses = inject(ResponsesState);
     private readonly messages = inject(MessageService);
     private readonly contextMenu = viewChild.required<ContextMenu>('contextMenu');
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -505,6 +507,7 @@ export class CollectionsSidebar {
         const folderTo = nodeKey({ kind: 'folder', collectionId, path: to });
 
         this.drafts.relocate(collectionId, from, to);
+        this.responses.relocate(collectionId, from, to);
         this.expanded.update((set) => new Set([...set].map((key) => (key === folderFrom || key.startsWith(`${folderFrom}/`) ? folderTo + key.slice(folderFrom.length) : key))));
 
         for (const tab of this.tabs.tabs()) {
@@ -712,6 +715,7 @@ export class CollectionsSidebar {
             // dentro da pasta) saem sem perguntar de novo, e os rascunhos são esquecidos.
             this.tabs.discard((tab) => (tab.kind === 'request' || tab.kind === 'folder') && tab.collectionId === target.collectionId && (tab.resourceRef === target.path || !!tab.resourceRef?.startsWith(`${target.path}/`)));
             this.drafts.forget(target.collectionId, target.path);
+            this.responses.forget(target.collectionId, target.path);
         } catch (error) {
             this.messages.add({ severity: 'error', summary: 'Could not delete', detail: ipcErrorMessage(error) });
         }
