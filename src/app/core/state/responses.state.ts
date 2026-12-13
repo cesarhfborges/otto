@@ -20,7 +20,8 @@ const MAX_KEPT_RESPONSES = 20;
 
 export const responseKey = (collectionId: EntityId, path: string): string => `${collectionId}:${path}`;
 
-const failure = (error: string, code?: string, timeline: HttpTimelineEntry[] = []): HttpResult => ({ ok: false, error, ...(code && { code }), timeMs: 0, timeline });
+/** `timeMs`: tempo gasto até a falha (ex.: scripts do pre-request), mostrado como "Time" no painel. */
+const failure = (error: string, code?: string, timeline: HttpTimelineEntry[] = [], timeMs = 0): HttpResult => ({ ok: false, error, ...(code && { code }), timeMs, timeline });
 
 /** Campos que um script pode mudar, com o rótulo usado nas mensagens (headers e params por nome). */
 function scriptFields(definition: RequestDefinition): Map<string, string> {
@@ -127,6 +128,7 @@ export class ResponsesState implements ResponseAccess {
     private async dispatch(collectionId: EntityId, path: string, definition: RequestDefinition, chain: readonly string[], scriptChain: ReturnType<ResponsesState['scriptChain']>, decision: ScriptRunDecision | null): Promise<void> {
         const key = responseKey(collectionId, path);
         const original = definition;
+        const started = Date.now();
 
         if (this.get(key)?.status === 'sending') {
             return;
@@ -156,7 +158,7 @@ export class ResponsesState implements ResponseAccess {
             preLogs.push(...outcome.logs);
 
             if (outcome.error) {
-                this.set(key, { status: 'done', result: failure(outcome.error, 'SCRIPT_ERROR', preLogs), receivedAt: Date.now() });
+                this.set(key, { status: 'done', result: failure(outcome.error, 'SCRIPT_ERROR', preLogs, Date.now() - started), receivedAt: Date.now() });
 
                 return;
             }
@@ -167,7 +169,7 @@ export class ResponsesState implements ResponseAccess {
         const { definition: resolved, unresolved, errors } = await this.templates.prepare(collectionId, path, definition, this, [...chain, path]);
 
         if (unresolved.length || errors.length) {
-            this.set(key, { status: 'done', result: failure(this.describeProblems(collectionId, path, unresolved, errors), unresolved.length ? 'UNRESOLVED_VARIABLES' : 'TEMPLATE_ERROR', preLogs), receivedAt: Date.now() });
+            this.set(key, { status: 'done', result: failure(this.describeProblems(collectionId, path, unresolved, errors), unresolved.length ? 'UNRESOLVED_VARIABLES' : 'TEMPLATE_ERROR', preLogs, Date.now() - started), receivedAt: Date.now() });
 
             return;
         }
@@ -176,7 +178,7 @@ export class ResponsesState implements ResponseAccess {
             const guard = await this.checkScriptChanges(collectionId, path, original, definition, resolved, chain, decision.permissions.readSecrets);
 
             if (guard.error) {
-                this.set(key, { status: 'done', result: failure(guard.error, 'SCRIPT_SECRET', preLogs), receivedAt: Date.now() });
+                this.set(key, { status: 'done', result: failure(guard.error, 'SCRIPT_SECRET', preLogs, Date.now() - started), receivedAt: Date.now() });
 
                 return;
             }
@@ -187,7 +189,7 @@ export class ResponsesState implements ResponseAccess {
         let request: HttpRequest = { ...buildHttpRequest(resolved, { id: crypto.randomUUID(), source: { collectionId, requestPath: path } }) };
 
         if (!request.url) {
-            this.set(key, { status: 'done', result: failure('Enter a URL to send this request.', 'MISSING_URL', preLogs), receivedAt: Date.now() });
+            this.set(key, { status: 'done', result: failure('Enter a URL to send this request.', 'MISSING_URL', preLogs, Date.now() - started), receivedAt: Date.now() });
 
             return;
         }
