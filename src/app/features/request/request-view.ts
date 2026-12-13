@@ -13,6 +13,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SplitterModule } from 'primeng/splitter';
 import { TabsModule } from 'primeng/tabs';
+import { ActiveTabInView } from '../../shared/active-tab-in-view.directive';
 import { TooltipModule } from 'primeng/tooltip';
 import type { SplitterPassThrough, SplitterResizeEndEvent } from 'primeng/types/splitter';
 import { ipcErrorMessage } from '../../core/bridge/ipc-error';
@@ -79,6 +80,7 @@ import { OttoInput } from '../../shared/template-editor';
     selector: 'app-request-view',
     providers: [TemplateScope],
     imports: [
+        ActiveTabInView,
         ReactiveFormsModule,
         TabsModule,
         ButtonModule,
@@ -179,7 +181,7 @@ import { OttoInput } from '../../shared/template-editor';
                     <ng-template #panel>
                         <div class="flex h-full w-full flex-col overflow-auto">
                             <p-tabs [value]="section()" (valueChange)="section.set($any($event))" class="flex min-h-0 w-full flex-1 flex-col px-3" scrollable>
-                                <p-tablist>
+                                <p-tablist appActiveTabInView>
                                     <p-tab value="params"
                                         >Params
                                         @if (counts().params) {

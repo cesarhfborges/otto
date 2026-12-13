@@ -3,6 +3,7 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TabsModule } from 'primeng/tabs';
+import { ActiveTabInView } from '../../shared/active-tab-in-view.directive';
 import type { ResponseEntry } from '../../core/state/responses.state';
 import { formatBytes, formatDuration } from '../../shared/format';
 import { errorHelp } from './error-hints';
@@ -17,7 +18,7 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
 /** Painel de resposta: estado de envio, erro (com sugestões) ou status/tempo/tamanho + corpo, headers, cookies, tempos e console. */
 @Component({
     selector: 'app-response-panel',
-    imports: [ButtonModule, MessageModule, ProgressSpinnerModule, ResponseBody, ResponseConsole, ResponseCookies, ResponseHeaders, TabsModule],
+    imports: [ActiveTabInView, ButtonModule, MessageModule, ProgressSpinnerModule, ResponseBody, ResponseConsole, ResponseCookies, ResponseHeaders, TabsModule],
     template: `
         @switch (entry().status) {
             @case ('sending') {
@@ -81,7 +82,7 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
 
                     <!-- A tablist não pode encolher (ela tem overflow: hidden e sumiria em janelas baixas); quem rola é só o painel. -->
                     <p-tabs [(value)]="tab" class="min-h-0 flex-1 px-3" scrollable>
-                        <p-tablist class="shrink-0">
+                        <p-tablist appActiveTabInView class="shrink-0">
                             @if (response(); as res) {
                                 <p-tab value="body">Body</p-tab>
                                 <p-tab value="headers"
