@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ipcErrorMessage } from '../core/bridge/ipc-error';
@@ -26,20 +26,11 @@ import { TabHost } from './tab-host';
 import { TabStrip } from './tab-strip';
 import { TitleBar } from './title-bar';
 import { SplitterModule } from 'primeng/splitter';
-import type { SplitterPassThrough, SplitterResizeEndEvent } from 'primeng/types/splitter';
+import type { SplitterPassThrough } from 'primeng/types/splitter';
+import { PixelSplitter } from '../shared/pixel-splitter.directive';
 
-const SIDEBAR_SPLITTER_KEY = 'otto.splitter.sidebar';
-
-/** Primeiro tamanho (%) salvo pelo `stateKey` do splitter; `localStorage` pode estar indisponível. */
-function savedSplitterSize(key: string, fallback: number): number {
-    try {
-        const sizes: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-
-        return Array.isArray(sizes) && typeof sizes[0] === 'number' ? sizes[0] : fallback;
-    } catch {
-        return fallback;
-    }
-}
+/** Largura da barra lateral (px) e o mínimo da área principal ao lado dela. */
+const SIDEBAR_WIDTH = { default: 280, min: 200, max: 800, contentMin: 500 } as const;
 
 /**
  * Layout principal (estilo Bruno): barra de título, coleções à esquerda e, à
@@ -54,6 +45,7 @@ function savedSplitterSize(key: string, fallback: number): number {
         CollectionsSidebar,
         ContextHeader,
         TabStrip,
+        PixelSplitter,
         TabHost,
         StatusBar,
         NewCollectionDialog,
@@ -78,13 +70,16 @@ function savedSplitterSize(key: string, fallback: number): number {
                 dentro de um landmark (axe "region"), e um <header> interno não vira banner.
             -->
             <main id="main-content" class="flex min-h-0 flex-1">
+                <!-- Largura da barra lateral em px (mantida ao redimensionar a janela): ver PixelSplitter. -->
                 <p-splitter
-                    [pt]="sidebarSplitterPt()"
-                    [panelSizes]="sidebarSizes"
-                    [minSizes]="sidebarSizesMinSizes"
-                    [stateKey]="sidebarStateKey"
-                    stateStorage="local"
-                    (onResizeEnd)="sidebarSize.set(firstSize($event))"
+                    #sidebarSplitter="pixelSplitter"
+                    [appPixelSplitter]="sidebarWidthKey"
+                    [legacyKey]="sidebarLegacyKey"
+                    [firstDefault]="sidebarWidth.default"
+                    [firstMin]="sidebarWidth.min"
+                    [firstMax]="sidebarWidth.max"
+                    [secondMin]="sidebarWidth.contentMin"
+                    [pt]="sidebarSplitterPt(sidebarSplitter.firstPx())"
                     class="main-splitter min-h-0 min-w-0 flex-1"
                     styleClass="h-full !rounded-none !border-0 !bg-transparent [&>.p-splitterpanel]:min-h-0 [&>.p-splitterpanel]:min-w-0 [&>.p-splitterpanel]:overflow-hidden"
                 >
@@ -146,21 +141,30 @@ export class Shell {
     protected readonly ui = inject(UiState);
     protected readonly refBuilder = inject(ResponseRefBuilderState);
 
-    protected readonly sidebarStateKey = SIDEBAR_SPLITTER_KEY;
-    protected readonly sidebarSizes = [15, 85];
-    protected readonly sidebarSizesMinSizes = [10, 40];
-    /** Largura da barra lateral (%), para o `aria-valuenow` do divisor; começa pelo tamanho salvo. */
-    protected readonly sidebarSize = signal(savedSplitterSize(SIDEBAR_SPLITTER_KEY, this.sidebarSizes[0]!));
+    protected readonly sidebarWidthKey = 'otto.sidebar.width';
+    /** Tamanho em % salvo antes (`stateKey` do PrimeNG), convertido para px na primeira abertura. */
+    protected readonly sidebarLegacyKey = 'otto.splitter.sidebar';
+    protected readonly sidebarWidth = SIDEBAR_WIDTH;
     /**
      * O PrimeNG põe `role="separator"` no divisor e o foco/teclado no puxador interno, que só
-     * recebe `aria-valuenow` durante o arraste (axe). O puxador vira o separador acessível.
+     * recebe `aria-valuenow` durante o arraste (axe). O puxador vira o separador acessível, com a
+     * largura da barra lateral em px.
      */
-    protected readonly firstSize = (event: SplitterResizeEndEvent): number => Number(event.sizes[0]);
-    protected readonly sidebarSplitterPt = computed<SplitterPassThrough>(() => ({
-        panel: {},
-        gutter: { role: 'none' },
-        gutterHandle: { role: 'separator', 'aria-label': 'Resize sidebar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(this.sidebarSize()) }
-    }));
+    protected sidebarSplitterPt(width: number): SplitterPassThrough {
+        return {
+            panel: {},
+            gutter: { role: 'none' },
+            gutterHandle: {
+                role: 'separator',
+                'aria-label': 'Resize sidebar',
+                'aria-orientation': 'vertical',
+                'aria-valuemin': SIDEBAR_WIDTH.min,
+                'aria-valuemax': Math.max(SIDEBAR_WIDTH.min, width, Math.min(SIDEBAR_WIDTH.max, window.innerWidth - SIDEBAR_WIDTH.contentMin)),
+                'aria-valuenow': width,
+                'aria-valuetext': `${width} pixels`
+            }
+        };
+    }
 
     private readonly collections = inject(CollectionsState);
     private readonly messages = inject(MessageService);
