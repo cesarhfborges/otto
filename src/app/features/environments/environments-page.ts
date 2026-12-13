@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, resource, signal, untracked } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, Injector, input, resource, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, type FormControl, type FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { EntityId, Environment, EnvironmentVariable } from '@shared/models';
@@ -170,6 +170,7 @@ type VariableForm = FormGroup<{ enabled: FormControl<boolean>; key: FormControl<
     host: { class: 'flex h-full min-h-0' }
 })
 export class EnvironmentsPage {
+    private readonly injector = inject(Injector);
     /** `null` = ambientes globais do workspace. */
     readonly collectionId = input<EntityId | null>(null);
     protected readonly example = '{{$.baseUrl}}';
@@ -337,11 +338,15 @@ export class EnvironmentsPage {
     protected addVariable(): void {
         this.variables.push(this.variableForm({ key: '', value: '', enabled: true, secret: false }));
         this.form.markAsDirty();
-        queueMicrotask(() => {
-            const inputs = document.querySelectorAll<HTMLInputElement>('app-environments-page tbody tr:last-child input[formcontrolname="key"]');
+        // Depois de a linha nova ser renderizada (num microtask ela ainda não existe).
+        afterNextRender(
+            () => {
+                const inputs = document.querySelectorAll<HTMLInputElement>('app-environments-page tbody tr:last-child input[formcontrolname="key"]');
 
-            inputs[inputs.length - 1]?.focus();
-        });
+                inputs[inputs.length - 1]?.focus();
+            },
+            { injector: this.injector }
+        );
     }
 
     protected async removeVariable(index: number): Promise<void> {
