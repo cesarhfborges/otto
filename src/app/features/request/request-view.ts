@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { commandMeta, type CommandId, type EntityId, hasBody, HTTP_METHODS, type HttpMethod, type RequestDefinition, type ResponseExample } from '@shared/models';
 import { looksLikeCurl, parseCurl } from '@shared/http/curl-import';
-import { querySuffix } from '@shared/http/url-query';
+import { extractQuery, mergeQueryParams, urlMatches, urlWithQuery } from '@shared/http/url-query';
 import { parentFolder } from '@shared/http/inheritance';
 import { TemplateContextService } from '../../core/templating/template-context.service';
 import { MessageService } from 'primeng/api';
@@ -124,19 +124,12 @@ import { OttoInput } from '../../shared/template-editor';
                     <app-otto-input
                         #urlInput
                         class="otto-request-url min-w-0 flex-1 self-stretch !rounded-none !border-0 !bg-transparent !px-3 !py-0 !text-sm !shadow-none"
-                        [value]="req.url"
-                        [suffix]="querySuffix()"
-                        suffixHint="Query from the Params tab — click to edit"
-                        (suffixClick)="section.set('params')"
+                        [value]="urlText()"
                         [placeholder]="'https://api.example.com/users or ' + urlExample"
                         ariaLabel="Request URL"
-                        [ariaDescribedBy]="querySuffix() ? 'request-url-query' : null"
                         (valueChange)="changeUrl($event)"
                     />
                 </div>
-                @if (querySuffix(); as query) {
-                    <span id="request-url-query" class="sr-only">Query string from the Params tab: {{ query }}</span>
-                }
                 <p-button icon="pi pi-code" size="small" severity="secondary" [text]="true" ariaLabel="Generate code" pTooltip="Generate code (cURL, fetch, Python…)" tooltipPosition="bottom" (onClick)="codeOpen.set(true)" />
                 <p-button label="Save" icon="pi pi-save" size="small" severity="secondary" [outlined]="true" [disabled]="!dirty()" [loading]="saving()" [ariaLabel]="withShortcut('Save request', 'request.save')" (onClick)="save()" />
                 @if (sending()) {
@@ -232,7 +225,7 @@ import { OttoInput } from '../../shared/template-editor';
                                 <p-tabpanels class="flex min-h-0 flex-1 flex-col">
                                     <p-tabpanel value="params">
                                         <app-key-value-editor [items]="req.params" (itemsChange)="update({ params: $event })" label="Query parameters" addLabel="Add Param" />
-                                        <p class="m-0 mt-2 text-xs text-muted-color">Enabled params are shown in gray after the URL and appended to the query string when the request is sent.</p>
+                                        <p class="m-0 mt-2 text-xs text-muted-color">Enabled params make up the query string of the URL: editing them here or in the URL updates the other. Disabled params are kept but not sent.</p>
                                     </p-tabpanel>
                                     @if (bodyAllowed()) {
                                         <!-- Ativo vira flex para o editor ocupar a altura restante (inativo segue com [hidden]). -->
@@ -451,17 +444,57 @@ export class RequestView {
         this.drafts.update(this.key(), (draft) => ({ ...draft, ...changes }));
     }
 
-    /** Query dos params habilitados, exibida (somente leitura) depois da URL; edita-se na aba Params. */
-    protected readonly querySuffix = computed(() => {
-        const request = this.request();
+    private readonly showQuery = computed(() => this.settings.settings().appearance.showQueryInUrl);
+    /** Texto digitado no campo da URL (esquecido ao trocar de request). */
+    private readonly typedUrl = linkedSignal<string, string | null>({ source: this.key, computation: () => null });
 
-        return request && this.settings.settings().appearance.showQueryInUrl ? querySuffix(request.url, request.params) : '';
+    /**
+     * Campo da URL: a URL com a query dos params habilitados (ou só a URL, sem "Show query params
+     * in the URL"). Enquanto o texto digitado corresponde aos params, ele fica como foi digitado
+     * (`?a` não vira `?a=` e o cursor não pula); uma mudança na aba Params o refaz.
+     */
+    protected readonly urlText = computed(() => {
+        const request = this.request();
+        const typed = this.typedUrl();
+
+        if (!request) {
+            return '';
+        }
+
+        if (!this.showQuery()) {
+            return request.url;
+        }
+
+        return typed !== null && urlMatches(typed, request.url, request.params) ? typed : urlWithQuery(request.url, request.params);
     });
 
     /** Colar um comando cURL na URL preenche método, URL, params, headers, auth e corpo. */
+    /**
+     * A query digitada na URL vira os params habilitados (e a URL do arquivo fica sem ela). Sem
+     * "Show query params in the URL" o campo mostra só a URL: uma query digitada nele entra nos
+     * params, somando-se aos que já existem.
+     */
+    private changeUrlText(text: string): void {
+        const request = this.request();
+        const { url, params } = extractQuery(text);
+
+        if (!request) {
+            return;
+        }
+
+        if (!this.showQuery()) {
+            this.update(params.length ? { url, params: [...request.params, ...params] } : { url });
+
+            return;
+        }
+
+        this.typedUrl.set(text);
+        this.update({ url, params: mergeQueryParams(request.params, params) });
+    }
+
     protected changeUrl(url: string): void {
         if (!looksLikeCurl(url)) {
-            this.update({ url });
+            this.changeUrlText(url);
 
             return;
         }
