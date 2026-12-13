@@ -1,6 +1,6 @@
 # Correções pendentes
 
-Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**; em **2026-12-13** saíram #1, #2, #7, #9a, #13, #14 e #21 (ver [Resolvidos](#resolvidos)). A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
+Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**; em **2026-12-13** saíram #1, #2, #7, #9a, #13, #14, #21 e #22 (ver [Resolvidos](#resolvidos)). A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
 
 Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcionalidades.md).
 
@@ -21,7 +21,6 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 | 19 | Zip síncrono no main (trava a UI; tamanho declarado no zip não é verificado) | 🟡 baixa | 4 |
 | — | IPC aceita caminhos arbitrários nos handlers de importação/exportação/arquivos | 🟡 baixa | 4 |
 | — | `bodyFile`/multipart fora da coleção são lidos sem confirmação | 🟡 baixa | 4 |
-| 22 | Preferences → General: `aria-labelledby="group-language"` aponta para id inexistente (o título é `group-languages`) | 🟡 baixa | avulso |
 
 **Verificação de cada fase:** roteiro de [desenvolvimento.md](../operacao/desenvolvimento.md#verificação-de-cada-entrega) + os cenários da fase. Ao concluir: mover os itens para [Resolvidos](#resolvidos) e atualizar o [PROGRESS.md](../PROGRESS.md).
 
@@ -99,6 +98,7 @@ Remover e recriar a pasta da coleção (mudanças externas voltam sozinhas); sal
 
 | # | Problema | Como foi resolvido |
 | - | -------- | ------------------ |
+| 22 | `aria-labelledby="group-language"` apontava para id inexistente | Corrigido para `group-languages`; nenhum outro `aria-labelledby` do app aponta para id ausente. (2026-12-13) |
 | 1 | Trocar de workspace ou remover coleção descartava rascunhos sem aviso | `UnsavedChangesState.confirmDiscard(scope, { verb })` (extraído do `QuitGuardState`, que passa a usá-lo) pergunta **Save All** / **Discard and …** / **Cancel**, listando as abas; se algum arquivo não puder ser gravado, mostra o motivo e deixa descartar o resto ou desistir. Usado ao sair do app, ao trocar, criar ou importar workspace (`WorkspacesState.activate`), ao remover o workspace ativo e ao remover coleção. Depois da ação, os rascunhos que saíram de cena são esquecidos (`forgetAll` / `forgetCollection`). (2026-12-13) |
 | 7 | Resposta sumia ao renomear/mover e ficava presa após excluir | `ResponsesState.relocate` (mesma regra de prefixo dos rascunhos) e `forget`, chamados no `relocate` da barra lateral, na exclusão e na remoção de coleção. A conclusão do envio procura a execução pelo `requestId`, então renomear durante o envio mantém o resultado, o Cancel e o histórico. (2026-12-13) |
 | 13 | Remover coleção fechava as abas antes de confirmar o sucesso | `RemoveCollectionDialog` só fecha abas e esquece rascunhos e respostas depois que `close`/`trash` deu certo; se falhar, mostra o erro e nada muda. (2026-12-13) |

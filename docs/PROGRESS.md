@@ -50,6 +50,7 @@ Mais recente primeiro. Uma linha por entrega; o detalhe está nos documentos de 
 
 | Data | Entrega |
 | ---- | ------- |
+| 2026-12-13 | Itens baixos do levantamento (B1–B10): query da URL sincronizada com Params, mensagens de validação nos diálogos de nome, cURL e headers como no curl, JSON grande formatado, tempo do pre-request, foco em Add Variable, toasts embaixo, lint e orçamento do bundle. |
 | 2026-12-13 | Itens médios do levantamento: #1/#13 (Save All / Discard / Cancel ao trocar ou remover workspace e remover coleção), #7 (resposta acompanha rename/move, inclusive durante o envio), segredos mascarados no Console e no histórico, cURL com `-H Authorization` prevalecendo sobre `-u`, aba ativa sempre visível nas abas da request e da resposta, seleção de texto só no conteúdo e card do About no tema claro. |
 | 2026-12-13 | Correções #2 (conflito com mudança externa ao salvar), #14 (excluir request suja), #21 (duplo clique no × travava as confirmações e o fechamento do app) e #9a (gravações concorrentes); levantamento em `docs/backlog/levantamento-2026-12-13.md`. |
 | 2026-11-09 | Documentação reorganizada (`docs/` por assunto, análise + plano de correções unificados, planos implementados incorporados às funcionalidades). |

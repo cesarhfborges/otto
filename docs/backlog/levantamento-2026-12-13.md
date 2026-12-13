@@ -103,8 +103,22 @@ Títulos, rótulos, abas, textos de ajuda, cabeçalhos de tabela, paleta e diál
 
 ## 🟡 Baixo
 
-| # | Problema | Onde |
-| - | -------- | ---- |
+Todos resolvidos em 2026-12-13.
+
+| # | Problema | Como foi resolvido |
+| - | -------- | ------------------ |
+| B1 | `aria-labelledby="group-language"` aponta para id inexistente (#22) | Id corrigido em Preferences → General; nenhum outro `aria-labelledby` quebrado no app. |
+| B2 | Nome inválido (`../x`) deixava o campo vermelho sem mensagem e o Enter não fazia nada; nome vazio bloqueado em silêncio | `shared/name-validation.ts`: em New Collection, New Folder, New Request e Rename, o botão fica habilitado; tentar criar com erro mostra a mensagem abaixo do campo (`p-message` simples, ligado por `aria-describedby`/`aria-invalid`) e devolve o foco. Nome só com espaços também é recusado. |
+| B3 | Query digitada na URL não aparecia na aba Params | URL e Params sincronizados nos dois sentidos (ver [requisicoes-http.md](../funcionalidades/requisicoes-http.md)). |
+| B4 | `--data-raw` sem Content-Type virava `text/plain` | Corpo que não é `chave=valor` fica como texto com `Content-Type: application/x-www-form-urlencoded`, como o curl envia. |
+| B5 | Toda request levava `sec-fetch-mode: cors` e `accept-language: *` | Interceptor no dispatcher do undici remove os dois antes do envio, salvo se a request os definir. |
+| B6 | Resposta grande truncada em 1.000.000 de caracteres numa linha só, mesmo com "Pretty" | JSON de até 20 milhões de caracteres é interpretado inteiro (formatação e filtro); a exibição é cortada depois de formatar, num fim de linha, com aviso. |
+| B7 | Pre-request interrompido por timeout mostrava "Time 0 ms" | Falhas antes do envio registram o tempo gasto desde o início (ex.: 3,04 s). |
+| B8 | "Add Variable" não levava o foco ao campo novo | Foco aplicado com `afterNextRender` (o `queueMicrotask` rodava antes de a linha existir). |
+| B9 | Toast cobria o seletor de ambiente | Toasts no canto inferior direito, acima da barra de status. (O Ctrl+A já tinha sido resolvido no M7.) |
+| B10 | Erro de lint e orçamento de bundle estourado | Linha em branco no `yaml-collection-format.ts`; o comando "duplicar linha" deixou de importar o CodeMirror no carregamento inicial (1,80 MB → 1,50 MB, dentro do orçamento). |
+
+-------- | ---- |
 | B1 | `aria-labelledby="group-language"` aponta para id inexistente (#22, confirmado; o axe não pega) | Preferences → General |
 | B2 | Nome inválido (`../x`) deixa o campo vermelho sem mensagem; o Enter não faz nada. Nome vazio em New Request também é bloqueado em silêncio | `NewCollectionDialog`, diálogo New Request |
 | B3 | Query digitada na URL não aparece na aba Params (diferente do Postman; pode ser intencional) | Editor de request |
