@@ -125,7 +125,8 @@ function savedSplitterSize(key: string, fallback: number): number {
         @defer (when refBuilder.pending()) {
             <app-response-ref-dialog />
         }
-        <p-toast position="top-right" />
+        <!-- Embaixo, acima da barra de status: em cima cobriria o seletor de ambiente e os botões da barra superior. -->
+        <p-toast position="bottom-right" [style]="{ bottom: '2.5rem' }" />
     `,
     host: {
         class: 'flex h-screen flex-col text-color'
