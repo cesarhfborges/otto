@@ -45,6 +45,14 @@ const hostOf = (url: string): string | null => {
     }
 };
 
+/** URL, headers e body da requisição com `mask` aplicado (para exibir sem os segredos). */
+const maskRequest = (request: HttpRequest, mask: (text: string) => string): HttpRequest => ({
+    ...request,
+    url: mask(request.url),
+    headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([name, value]) => [name, mask(value)])),
+    ...(request.body !== undefined && { body: mask(request.body) })
+});
+
 /** Mensagens dos scripts entram no console antes (pre-request) e depois (post-response) das da execução. */
 const withLogs = (result: HttpResult, before: HttpTimelineEntry[], after: HttpTimelineEntry[] = []): HttpResult => (before.length || after.length ? { ...result, timeline: [...before, ...result.timeline, ...after] } : result);
 
@@ -225,13 +233,18 @@ export class ResponsesState implements ResponseAccess {
             }
         }
 
+        // Console, erro e histórico não mostram valores secretos (logs de scripts ficam como estão:
+        // só um script com "Read secret variables" chega a ver o valor).
+        const mask = this.secretMask(collectionId, path);
+
         result = withLogs(result, preLogs, postLogs);
+        result = { ...result, timeline: result.timeline.map((entry) => (entry.level ? entry : { ...entry, text: mask(entry.text) })), ...(!result.ok && { error: mask(result.error) }) };
 
         // A requisição pode ter sido renomeada ou movida durante o envio: vale a chave atual
         // desta execução. Sem ela, uma nova execução já substituiu esta (ou o arquivo saiu).
         const current = this.keyOf(request.id) ?? key;
 
-        this.history.record(collectionId, current.slice(collectionId.length + 1), request, result);
+        this.history.record(collectionId, current.slice(collectionId.length + 1), maskRequest(request, mask), result);
 
         if (this.keyOf(request.id)) {
             this.set(current, { status: 'done', result, receivedAt: Date.now() });
@@ -366,23 +379,26 @@ export class ResponsesState implements ResponseAccess {
             }
         };
         const { definition: resolved, unresolved, errors } = await this.templates.prepare(collectionId, path, definition, access, [path]);
-        const secrets = this.templates
+
+        return {
+            request: maskRequest(buildHttpRequest(resolved, { id: 'preview' }), this.secretMask(collectionId, path)),
+            problems: [...unresolved.map((name) => `{{$.${name}}} is not defined`), ...errors]
+        };
+    }
+
+    /**
+     * Troca os valores das variáveis secretas em escopo por `{{$.nome}}`, também na forma
+     * codificada para URL. Valores com menos de 3 caracteres ficam (trocariam texto comum).
+     */
+    private secretMask(collectionId: EntityId, path: string): (text: string) => string {
+        const pairs = this.templates
             .scopes(collectionId, parentFolder(path))
             .entries()
             .filter((entry) => entry.secret && !entry.shadowed && entry.value.length >= 3)
-            .sort((a, b) => b.value.length - a.value.length);
-        const mask = (text: string): string => secrets.reduce((result, entry) => result.split(entry.value).join(`{{$.${entry.name}}}`), text);
-        const request = buildHttpRequest(resolved, { id: 'preview' });
+            .flatMap((entry) => [...new Set([entry.value, encodeURIComponent(entry.value)])].map((value) => [value, `{{$.${entry.name}}}`] as const))
+            .sort(([a], [b]) => b.length - a.length);
 
-        return {
-            request: {
-                ...request,
-                url: mask(request.url),
-                headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([name, value]) => [name, mask(value)])),
-                ...(request.body !== undefined && { body: mask(request.body) })
-            },
-            problems: [...unresolved.map((name) => `{{$.${name}}} is not defined`), ...errors]
-        };
+        return (text) => pairs.reduce((result, [value, tag]) => result.split(value).join(tag), text);
     }
 
     cancel(key: string): void {
