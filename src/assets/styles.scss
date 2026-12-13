@@ -85,6 +85,18 @@ code,
     user-select: text;
 }
 
+/*
+ * Controles de tamanho fixo não encolhem ao lado de textos longos numa linha flex
+ * (vale para as duas grafias do seletor do PrimeNG).
+ */
+p-toggleswitch,
+p-toggle-switch,
+p-checkbox,
+p-radiobutton,
+p-radio-button {
+    flex-shrink: 0;
+}
+
 /* Janela sem moldura: áreas que movem a janela e as que recebem cliques. */
 .app-drag {
     -webkit-app-region: drag;
