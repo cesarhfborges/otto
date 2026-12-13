@@ -90,7 +90,7 @@ O `npm start` sobe o `ng serve` (porta 4200), compila o processo main em modo wa
 
 ## Releases
 
-Releases são automáticas (GitHub Actions + semantic-release); veja `docs/PLANO_BUILD_DEPLOY.md`.
+Releases são automáticas (GitHub Actions + semantic-release); veja [docs/operacao/build-e-release.md](docs/operacao/build-e-release.md).
 
 - Crie a branch a partir da `master` e abra o PR para a **`beta`**. O merge publica `X.Y.Z-beta.N` como *Pre-release* ("Otto Beta", instalável ao lado da versão final).
 - O PR `beta` → `master` publica a versão final `X.Y.Z`.
@@ -196,7 +196,7 @@ otto/
 │   ├── app/features/         # Coleções (sidebar e diálogos), workspace, requisição, preferências
 │   ├── app/shared/           # Componentes e diretivas reutilizáveis
 │   └── types/otto.d.ts       # Tipagem de window.otto
-├── docs/                     # Plano de implementação e PROGRESS.md
+├── docs/                     # Documentação técnica (índice em docs/README.md) e PROGRESS.md
 ├── assets/icons/             # Ícones usados em tempo de execução (janela e tray)
 ├── build/                    # Recursos do electron-builder (icon.png, icon.ico)
 └── scripts/run-electron.mjs  # Launcher do Electron usado pelos scripts npm
@@ -221,8 +221,10 @@ Inspirado no Bruno: janela sem moldura nativa, com barra de título própria (me
 
 ### Tray e menu
 
-- **Tray:** mostrar/ocultar janela, nova requisição, abrir coleção, opção “manter rodando na bandeja ao fechar” e sair.
-- **Menu:** `File` (Nova requisição `Ctrl+N`, Nova coleção `Ctrl+Shift+N`, Abrir coleção `Ctrl+O`, Salvar `Ctrl+S`), `Edit`, `View` (zoom, tela cheia, alternar tema — sem atalho padrão, configurável em Preferences → Keyboard Shortcuts), `Window` e `Help`.
+- **Tray** (opcional, em Preferences → General): mostrar/ocultar janela, verificar atualizações e sair; opção “minimizar para a bandeja ao fechar”.
+- **Menu:** `File` (Nova requisição `Ctrl+N`, Nova coleção `Ctrl+Shift+N`, Importar coleção `Ctrl+O`, Salvar `Ctrl+S`), `Edit`, `View` (zoom, tela cheia, paleta de comandos, alternar tema), `Window` e `Help` (verificar atualizações, documentação, reportar problema). Todos os atalhos são configuráveis em Preferences → Keyboard Shortcuts.
+
+Detalhes de arquitetura, funcionalidades e o estado atual do projeto estão em [docs/](docs/README.md).
 
 ## Formato das coleções
 
@@ -248,7 +250,7 @@ description: Opcional, em Markdown
 # users/create-user.yaml
 name: Create user
 method: POST
-url: "{{baseUrl}}/users"
+url: "{{$.baseUrl}}/users"
 seq: 2                        # opcional: ordem dentro da pasta
 params:
   - key: dryRun
@@ -258,17 +260,19 @@ headers:
   - key: Content-Type
     value: application/json
 auth:
-  type: bearer                # none | inherit | bearer | basic | apikey
-  token: "{{token}}"
+  type: bearer                # none | inherit | bearer | basic | apikey | digest | ntlm | oauth2 | … (14 tipos)
+  token: "{{$.token}}"
 body:
-  type: json                  # none | json | text | xml | form-urlencoded
+  type: json                  # none | json | text | xml | form-urlencoded | multipart-form | binary
   content: |
     { "name": "Otto", "email": "otto@example.com" }
 docs: |
   Documentação da requisição em Markdown.
 ```
 
-Campos com valor padrão (lista vazia, `auth: none`, `body: none`, sem docs) são omitidos, então os diffs no Git ficam pequenos. Arquivos editados à mão podem omiti-los também. Ambientes, histórico e abas ficam no banco local do app (SQLite), fora da pasta versionada.
+Campos com valor padrão (lista vazia, `auth: none`, `body: none`, sem docs) são omitidos, então os diffs no Git ficam pequenos. Arquivos editados à mão podem omiti-los também. Abas, preferências e valores secretos ficam no banco local do app (SQLite), fora da pasta versionada.
+
+O formato completo (`workspace.yaml`, `otto.yaml`, `_folder.yaml`, scripts, exemplos do mock server) está em [docs/arquitetura/persistencia.md](docs/arquitetura/persistencia.md#formato-em-disco).
 
 ## Segurança dos scripts
 
@@ -291,7 +295,9 @@ O renderer tem Content-Security-Policy sem scripts inline nem `eval` (só `'wasm
 - [ ] Importar coleções do Postman e do Insomnia
 - [x] Scripts pre-request/post-response num sandbox isolado (QuickJS), com confirmação para coleções importadas
 - [ ] Testes/asserções nos scripts
-- [ ] GraphQL, WebSocket, OAuth2 e CLI runner (`otto run`)
+- [ ] GraphQL, WebSocket e CLI runner (`otto run`)
+
+Lista completa do que falta: [docs/backlog/](docs/backlog/funcionalidades.md).
 
 ## Contribuindo
 
@@ -302,6 +308,9 @@ O renderer tem Content-Security-Policy sem scripts inline nem `eval` (só `'wasm
 5. Abra um Pull Request
 
 ## Atalho de menu no linux para AppImage
+
+O próprio app cria o atalho em **Preferences → General**. Para fazer à mão:
+
 ```bash
 nano ~/.local/share/applications/otto.desktop
 ```
