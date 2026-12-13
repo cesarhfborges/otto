@@ -190,8 +190,38 @@ async function drain(body: AsyncIterable<Uint8Array> | null): Promise<void> {
 const flattenHeaders = (headers: IncomingHttpHeaders): Array<[string, string]> =>
     Object.entries(headers).flatMap(([key, value]): Array<[string, string]> => (value === undefined ? [] : Array.isArray(value) ? value.map((v): [string, string] => [key, v]) : [[key, value]]));
 
+/**
+ * Headers que o `fetch` do undici acrescenta por ser um `fetch` de navegador (`sec-fetch-mode: cors`,
+ * `accept-language: *`). Um cliente de API envia só o que a requisição define (como o curl): saem
+ * antes do envio, a menos que a própria requisição os defina.
+ */
+const IMPLICIT_FETCH_HEADERS = ['sec-fetch-mode', 'accept-language'];
+
+/** Tira `names` dos headers de um dispatch do undici (objeto, lista `[nome, valor, …]` ou pares). */
+function withoutHeaders(headers: Dispatcher.DispatchOptions['headers'], names: readonly string[]): Dispatcher.DispatchOptions['headers'] {
+    const keep = (name: unknown) => !names.includes(String(name).toLowerCase());
+
+    if (!headers) {
+        return headers;
+    }
+
+    if (Array.isArray(headers) && (headers.length === 0 || !Array.isArray(headers[0]))) {
+        const flat = headers as unknown as string[];
+
+        return flat.flatMap((value, index) => (index % 2 === 0 && keep(value) ? [value, flat[index + 1]!] : [])) as unknown as Dispatcher.DispatchOptions['headers'];
+    }
+
+    if (Symbol.iterator in Object(headers)) {
+        return [...(headers as Iterable<[string, string]>)].filter(([name]) => keep(name)).flat() as unknown as Dispatcher.DispatchOptions['headers'];
+    }
+
+    return Object.fromEntries(Object.entries(headers).filter(([name]) => keep(name)));
+}
+
 async function sendWithFetch({ url, method, headers, body, settings, signal, dispatcher }: SendContext): Promise<RawResponse> {
-    const res = await fetch(url, { method, headers, body, redirect: settings.followRedirects ? 'follow' : 'manual', signal, dispatcher });
+    const implicit = IMPLICIT_FETCH_HEADERS.filter((name) => !headers.has(name));
+    const clean = implicit.length ? dispatcher.compose((dispatch) => (options, handler) => dispatch({ ...options, headers: withoutHeaders(options.headers, implicit) }, handler)) : dispatcher;
+    const res = await fetch(url, { method, headers, body, redirect: settings.followRedirects ? 'follow' : 'manual', signal, dispatcher: clean });
 
     return { url: res.url, redirected: res.redirected, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], body: res.body };
 }
