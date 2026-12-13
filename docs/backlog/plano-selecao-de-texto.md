@@ -2,6 +2,8 @@
 
 Hoje quase todo texto da interface pode ser selecionado com o mouse, como numa página web: abas, títulos, rótulos, textos de ajuda, cabeçalhos de tabela, nome da coleção. Num app desktop isso passa a impressão de "site", atrapalha arrastar abas e itens e polui a tela com destaques azuis. A meta é **bloquear a seleção na interface (chrome)** e **liberar só no conteúdo** que o usuário quer copiar: campos editáveis, request, resposta, caminhos, mensagens de erro.
 
+> **Status (2026-12-13): implementado.** Regra global em `src/assets/styles.scss` (`body { user-select: none }` e a lista de liberação), classe `.otto-selectable` aplicada nas áreas da lista abaixo e bloqueios redundantes removidos. Conferido no app: Ctrl+A fora de campo não seleciona nada; títulos, rótulos, abas, ajuda e cabeçalhos de tabela bloqueados; valores da resposta, corpo (sem os números de linha), headers, console, caminhos e About selecionáveis. Pendente: o script `scripts/selection-audit.mjs` da seção Verificação.
+
 Levantamento feito em 2026-12-13 no app real (`0.1.1-beta.1`), com clique triplo em cada local, Ctrl+A, arraste com o mouse e uma varredura automática (estilo computado `user-select` de cada texto visível). Ver também [levantamento-2026-12-13.md](levantamento-2026-12-13.md) (item M7).
 
 ## Situação atual

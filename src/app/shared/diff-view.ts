@@ -26,7 +26,7 @@ import type { DiffLine } from './text-diff';
                                     <td class="w-10 select-none px-2 text-right text-muted-color">{{ line.before ?? '' }}</td>
                                     <td class="w-10 select-none px-2 text-right text-muted-color">{{ line.after ?? '' }}</td>
                                     <td class="w-5 select-none text-center" aria-hidden="true">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : '' }}</td>
-                                    <td class="whitespace-pre-wrap break-all pr-2">
+                                    <td class="otto-selectable whitespace-pre-wrap break-all pr-2">
                                         @if (line.kind !== 'same') {
                                             <span class="sr-only">{{ line.kind }}: </span>
                                         }

@@ -146,17 +146,17 @@ const headersText = (headers: ReadonlyArray<[string, string]> | undefined): stri
             @if (comparison(); as pair) {
                 <dl class="m-0 mb-3 grid shrink-0 grid-cols-[auto_1fr_1fr] gap-x-4 gap-y-1 text-sm">
                     <dt class="sr-only">Run</dt>
-                    <dd class="col-start-2 m-0 font-semibold">Before · {{ when(pair.before.executedAt) }}</dd>
-                    <dd class="m-0 font-semibold">After · {{ when(pair.after.executedAt) }}</dd>
+                    <dd class="otto-selectable col-start-2 m-0 font-semibold">Before · {{ when(pair.before.executedAt) }}</dd>
+                    <dd class="otto-selectable m-0 font-semibold">After · {{ when(pair.after.executedAt) }}</dd>
                     <dt class="text-muted-color">Status</dt>
-                    <dd class="m-0">{{ pair.before.status ?? 'Error' }}</dd>
-                    <dd class="m-0" [class.font-semibold]="pair.before.status !== pair.after.status">{{ pair.after.status ?? 'Error' }}</dd>
+                    <dd class="otto-selectable m-0">{{ pair.before.status ?? 'Error' }}</dd>
+                    <dd class="otto-selectable m-0" [class.font-semibold]="pair.before.status !== pair.after.status">{{ pair.after.status ?? 'Error' }}</dd>
                     <dt class="text-muted-color">Time</dt>
-                    <dd class="m-0">{{ duration(pair.before.timeMs) }}</dd>
-                    <dd class="m-0">{{ duration(pair.after.timeMs) }} ({{ delta(pair.after.timeMs - pair.before.timeMs) }})</dd>
+                    <dd class="otto-selectable m-0">{{ duration(pair.before.timeMs) }}</dd>
+                    <dd class="otto-selectable m-0">{{ duration(pair.after.timeMs) }} ({{ delta(pair.after.timeMs - pair.before.timeMs) }})</dd>
                     <dt class="text-muted-color">Size</dt>
-                    <dd class="m-0">{{ bytes(pair.before.sizeBytes) }}</dd>
-                    <dd class="m-0">{{ bytes(pair.after.sizeBytes) }}</dd>
+                    <dd class="otto-selectable m-0">{{ bytes(pair.before.sizeBytes) }}</dd>
+                    <dd class="otto-selectable m-0">{{ bytes(pair.after.sizeBytes) }}</dd>
                 </dl>
                 <p-tabs value="body" class="flex min-h-0 flex-1 flex-col">
                     <p-tablist class="shrink-0">

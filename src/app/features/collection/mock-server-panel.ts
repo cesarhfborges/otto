@@ -45,7 +45,7 @@ function savedPort(collectionId: EntityId): number {
                     @if (server(); as running) {
                         <div class="flex flex-wrap items-center gap-3">
                             <div class="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-surface-100 px-3 py-2 dark:bg-surface-800">
-                                <span class="min-w-0 flex-1 truncate font-mono text-sm">{{ running.url }}</span>
+                                <span class="otto-selectable min-w-0 flex-1 truncate font-mono text-sm">{{ running.url }}</span>
                                 <button type="button" class="otto-icon-button !h-6 !w-6" aria-label="Copy mock server URL" pTooltip="Copy URL" (click)="copy(running.url)">
                                     <i class="pi pi-copy text-xs" aria-hidden="true"></i>
                                 </button>
@@ -98,7 +98,7 @@ function savedPort(collectionId: EntityId): number {
                                             <th scope="col" class="w-1/3 px-3 py-2 font-medium">Answered by</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody class="otto-selectable">
                                         @for (hit of running.hits; track $index) {
                                             <tr class="border-t border-surface-200 dark:border-surface-700">
                                                 <td class="px-3 py-2 tabular-nums text-muted-color">{{ time(hit.at) }}</td>

@@ -80,7 +80,7 @@ export function requestHeaders(timeline: readonly HttpTimelineEntry[]): Array<[s
                         <th scope="col" class="border-b border-surface-200 py-1.5 font-medium dark:border-surface-700">Value</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="otto-selectable">
                     @for (header of headers; track $index) {
                         <tr>
                             <td class="break-all border-b border-surface-100 py-1.5 pr-4 align-top font-mono dark:border-surface-800">{{ header[0] }}</td>

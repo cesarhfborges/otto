@@ -25,7 +25,7 @@ import { CollectionAvatarDialog } from '../collection/collection-avatar-dialog';
             <p class="overview-path m-0 flex min-w-0 items-center gap-2 text-sm text-muted-color">
                 <i class="pi pi-folder" aria-hidden="true"></i>
                 @if (workspaces.active()?.path; as folder) {
-                    <span class="truncate" [title]="folder">{{ folder }}</span>
+                    <span class="otto-selectable truncate" [title]="folder">{{ folder }}</span>
                 } @else {
                     <span>Local workspace (stored only on this computer)</span>
                 }

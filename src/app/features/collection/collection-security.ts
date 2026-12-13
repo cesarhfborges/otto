@@ -171,7 +171,7 @@ const keyOf = (entry: Pick<ScriptInventoryEntry, 'location' | 'path' | 'phase'>)
                                                 <i class="pi text-xs text-muted-color" [class]="row.icon" aria-hidden="true"></i>
                                                 <span>{{ row.name }}</span>
                                                 @if (row.location !== 'collection') {
-                                                    <span class="truncate font-mono text-xs text-muted-color">{{ row.path }}</span>
+                                                    <span class="otto-selectable truncate font-mono text-xs text-muted-color">{{ row.path }}</span>
                                                 }
                                             </span>
                                         </td>

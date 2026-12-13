@@ -73,7 +73,7 @@ export function responseCookies(response: HttpResponse, timeline: readonly HttpT
                                 <th scope="col" class="border-b border-surface-200 py-1.5 font-medium dark:border-surface-700">Value</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="otto-selectable">
                             @for (cookie of sent(); track $index) {
                                 <tr>
                                     <td class="break-all border-b border-surface-100 py-1.5 pr-3 align-top font-mono dark:border-surface-800">{{ cookie[0] }}</td>
@@ -108,7 +108,7 @@ export function responseCookies(response: HttpResponse, timeline: readonly HttpT
                             <th scope="col" class="w-[18%] border-b border-surface-200 py-1.5 font-medium dark:border-surface-700">Attributes</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="otto-selectable">
                         @for (cookie of cookies(); track $index) {
                             <tr>
                                 <td class="break-all border-b border-surface-100 py-1.5 pr-3 align-top font-mono dark:border-surface-800">{{ cookie.name }}</td>

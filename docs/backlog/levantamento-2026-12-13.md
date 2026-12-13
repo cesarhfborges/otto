@@ -85,7 +85,7 @@ Era um projeto Yarn 4 vazio criado sem querer no home (`package.json` só com `p
 
 Havia um `/home/cesar/.pnp.cjs` e um `/home/cesar/package.json` (criados em 2026-12-09). O esbuild do Angular sobe diretórios, encontra o manifesto do Yarn PnP e recusa `primeicons` e `@jitl/quickjs-singlefile-browser-release-sync`. Não é defeito do código; remover os arquivos se forem restos de algum teste. Contorno: compilar uma cópia fora do home.
 
-### M7 — Texto da interface pode ser selecionado (novo)
+### M7 — Texto da interface pode ser selecionado ✅ resolvido
 
 Títulos, rótulos, abas, textos de ajuda, cabeçalhos de tabela, paleta e diálogos podem ser selecionados com o mouse, e o Ctrl+A fora de um campo destaca a interface inteira (936 caracteres na tela do Mock Server). Locais afetados, áreas onde a seleção deve continuar liberada e estratégia de correção (bloquear no app e liberar por lista) em [plano-selecao-de-texto.md](plano-selecao-de-texto.md).
 

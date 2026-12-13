@@ -80,7 +80,7 @@ interface PanelContext {
             @if (tabs.context(); as collectionId) {
                 <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
                     <span class="otto-empty-icon" aria-hidden="true"><i class="pi pi-send"></i></span>
-                    <p class="m-0 text-sm text-muted-color select-none">No open tabs. Pick a request in the sidebar or create a new one.</p>
+                    <p class="m-0 text-sm text-muted-color">No open tabs. Pick a request in the sidebar or create a new one.</p>
                     <p-button label="New Request" icon="pi pi-plus" size="small" (onClick)="ui.newRequestDialog.set({ collectionId, folder: '' })" />
                 </div>
             }

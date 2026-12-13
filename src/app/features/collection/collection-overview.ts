@@ -117,7 +117,7 @@ const authLabel = (type: string): string => (type === 'none' ? 'None' : type ===
                                 <div class="rounded-md border border-surface-200 p-3 dark:border-surface-700">
                                     <p class="otto-section-label flex items-center gap-2"><i class="pi pi-folder text-xs" aria-hidden="true"></i>Location</p>
                                     <p class="m-0 mt-1 flex items-center gap-2">
-                                        <span class="min-w-0 break-all font-mono text-sm">{{ current.metadata.path }}</span>
+                                        <span class="otto-selectable min-w-0 break-all font-mono text-sm">{{ current.metadata.path }}</span>
                                         <button type="button" class="otto-icon-button !h-6 !w-6 shrink-0" aria-label="Copy location" pTooltip="Copy" (click)="copy(current.metadata.path)">
                                             <i class="pi pi-copy text-xs" aria-hidden="true"></i>
                                         </button>
@@ -170,7 +170,7 @@ const authLabel = (type: string): string => (type === 'none' ? 'None' : type ===
                                                 @if (detail.avatar) {
                                                     <app-collection-avatar [name]="current.metadata.name" [appearance]="current.manifest.avatar" size="sm" />
                                                 }
-                                                {{ detail.value }}
+                                                <span class="otto-selectable">{{ detail.value }}</span>
                                                 @if (detail.action) {
                                                     <p-button [label]="detail.action" size="small" [text]="true" (onClick)="detail.run ? detail.run() : section.set(detail.target!)" />
                                                 }

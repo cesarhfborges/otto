@@ -37,7 +37,7 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
                         <dl class="m-0 flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs" aria-label="Response summary">
                             <div class="flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-semibold text-surface-0 dark:text-surface-950" [style.background-color]="statusColor()">
                                 <dt class="sr-only">Status</dt>
-                                <dd class="m-0">
+                                <dd class="otto-selectable m-0">
                                     @if (response(); as res) {
                                         {{ res.status }} {{ res.statusText }}
                                     } @else {
@@ -47,16 +47,16 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
                             </div>
                             <div class="flex items-center gap-1.5 rounded-md border border-surface-200 bg-surface-50 px-2 py-1 dark:border-surface-700 dark:bg-surface-900">
                                 <dt class="text-muted-color">Time</dt>
-                                <dd class="m-0 font-medium tabular-nums">{{ duration(timeMs()) }}</dd>
+                                <dd class="otto-selectable m-0 font-medium tabular-nums">{{ duration(timeMs()) }}</dd>
                             </div>
                             <div class="flex items-center gap-1.5 rounded-md border border-surface-200 bg-surface-50 px-2 py-1 dark:border-surface-700 dark:bg-surface-900">
                                 <dt class="text-muted-color">Size</dt>
-                                <dd class="m-0 font-medium tabular-nums">{{ bytes(response()?.size ?? 0) }}</dd>
+                                <dd class="otto-selectable m-0 font-medium tabular-nums">{{ bytes(response()?.size ?? 0) }}</dd>
                             </div>
                             @if (response()?.redirected) {
                                 <div class="flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-surface-200 bg-surface-50 px-2 py-1 dark:border-surface-700 dark:bg-surface-900">
                                     <dt class="shrink-0 text-muted-color">Redirected to</dt>
-                                    <dd class="m-0 truncate font-mono font-medium" [title]="response()!.url">{{ response()!.url }}</dd>
+                                    <dd class="otto-selectable m-0 truncate font-mono font-medium" [title]="response()!.url">{{ response()!.url }}</dd>
                                 </div>
                             }
                         </dl>
@@ -112,15 +112,15 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
                                 <p-tabpanel value="timings">
                                     <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                                         <dt class="text-muted-color">Waiting (TTFB)</dt>
-                                        <dd class="m-0">{{ duration(res.timings.ttfbMs) }}</dd>
+                                        <dd class="otto-selectable m-0">{{ duration(res.timings.ttfbMs) }}</dd>
                                         <dt class="text-muted-color">Download</dt>
-                                        <dd class="m-0">{{ duration(res.timings.downloadMs) }}</dd>
+                                        <dd class="otto-selectable m-0">{{ duration(res.timings.downloadMs) }}</dd>
                                         <dt class="font-medium">Total</dt>
-                                        <dd class="m-0 font-medium">{{ duration(res.timings.totalMs) }}</dd>
+                                        <dd class="otto-selectable m-0 font-medium">{{ duration(res.timings.totalMs) }}</dd>
                                         <dt class="text-muted-color">Body size</dt>
-                                        <dd class="m-0">{{ bytes(res.size) }}</dd>
+                                        <dd class="otto-selectable m-0">{{ bytes(res.size) }}</dd>
                                         <dt class="text-muted-color">Headers size</dt>
-                                        <dd class="m-0">{{ bytes(res.headersSize) }}</dd>
+                                        <dd class="otto-selectable m-0">{{ bytes(res.headersSize) }}</dd>
                                     </dl>
                                 </p-tabpanel>
                             } @else if (failure(); as failure) {
@@ -128,7 +128,7 @@ const STATUS_COLORS = ['var(--otto-method-other)', 'var(--otto-method-get)', 'va
                                     <div class="flex flex-col gap-6">
                                         <div role="alert" class="rounded-md border border-surface-200 bg-surface-100 p-3 dark:border-surface-700 dark:bg-surface-900">
                                             <p class="m-0 mb-1 text-sm font-semibold" [style.color]="statusColor()">{{ help().title }}</p>
-                                            <p class="m-0 whitespace-pre-wrap break-words font-mono text-sm">Error: {{ failure.error }}</p>
+                                            <p class="otto-selectable m-0 whitespace-pre-wrap break-words font-mono text-sm">Error: {{ failure.error }}</p>
                                         </div>
                                         <section aria-labelledby="response-error-help" class="flex flex-col items-center gap-3 border-t border-surface-200 pt-6 text-center dark:border-surface-700">
                                             <h2 id="response-error-help" class="m-0 text-sm font-medium">Here are some things that may help</h2>

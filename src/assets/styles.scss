@@ -65,6 +65,24 @@ body {
     color: var(--p-text-color);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
+    /* App desktop: a interface (títulos, rótulos, abas, ajuda) não é selecionável. */
+    user-select: none;
+}
+
+/*
+ * Conteúdo que o usuário copia: campos, editores, código e o que estiver marcado com
+ * `.otto-selectable` (resposta, caminhos, mensagens de erro…). Ver docs/backlog/plano-selecao-de-texto.md.
+ */
+input,
+textarea,
+[contenteditable='true'],
+.cm-editor,
+pre,
+code,
+.otto-selectable,
+.p-message-error .p-message-text,
+.p-toast-message-error .p-toast-detail {
+    user-select: text;
 }
 
 /* Janela sem moldura: áreas que movem a janela e as que recebem cliques. */
@@ -216,7 +234,6 @@ body {
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1;
-    user-select: none;
 
     .app-dark & {
         background: color-mix(in srgb, var(--otto-accent-500) 22%, transparent);
@@ -632,6 +649,11 @@ body {
     text-align: right;
     user-select: none;
 }
+/* Calha do CodeMirror (números de linha, dobras): o editor é selecionável, a calha não. */
+.cm-editor .cm-gutters {
+    user-select: none;
+}
+
 .hljs-ln td.hljs-ln-numbers {
     padding-right: 1rem;
     vertical-align: top;
