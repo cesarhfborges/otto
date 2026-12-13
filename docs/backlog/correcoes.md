@@ -1,6 +1,6 @@
 # Correções pendentes
 
-Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**; em **2026-12-13** saíram #2, #14, #21 e #9a (ver [Resolvidos](#resolvidos)). A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
+Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**; em **2026-12-13** saíram #1, #2, #7, #9a, #13, #14 e #21 (ver [Resolvidos](#resolvidos)). A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
 
 Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcionalidades.md).
 
@@ -8,14 +8,11 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 
 | # | Problema | Prioridade | Fase |
 | - | -------- | ---------- | ---- |
-| 1 | Trocar de workspace ou remover coleção descarta rascunhos sem aviso (sair do app já pergunta) | 🔴 alta | 1 |
-| 13 | Remover coleção fecha as abas antes de confirmar o sucesso | 🟠 média | 1 |
 | 4 | Importação que falha deixa pasta pela metade e coleção órfã no banco | 🔴 alta | 2 |
 | 5 | Zips criados no macOS (`__MACOSX/`) não importam | 🔴 alta | 2 |
 | 16 | Listagem truncada em silêncio (10 mil entradas / 32 níveis) | 🟡 baixa | 2 |
 | 17 | Pastas com nomes reservados (`node_modules`, `_folder.yaml`…) somem da árvore | 🟡 baixa | 2 |
 | 18 | Renomear request não é atômico | 🟡 baixa | 2 |
-| 7 | Resposta some ao renomear/mover e fica presa após excluir | 🟠 média | 3 |
 | 8 | Watcher para de vez após um erro | 🟠 média | 3 |
 | 9b | Toda gravação do app gera recargas em dobro (árvore e request) | 🟠 média | 3 |
 | 10 | Variáveis do body bloqueiam GET/HEAD mesmo sem body | 🟠 média | 3 |
@@ -27,33 +24,6 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 | 22 | Preferences → General: `aria-labelledby="group-language"` aponta para id inexistente (o título é `group-languages`) | 🟡 baixa | avulso |
 
 **Verificação de cada fase:** roteiro de [desenvolvimento.md](../operacao/desenvolvimento.md#verificação-de-cada-entrega) + os cenários da fase. Ao concluir: mover os itens para [Resolvidos](#resolvidos) e atualizar o [PROGRESS.md](../PROGRESS.md).
-
----
-
-## Fase 1: perda de dados no renderer
-
-### Problemas
-
-- **#1** — `WorkspacesState.activate()`/`remove()` só chamam `tabs.flush()` e recarregam, sem olhar `drafts.dirtyKeys()`; `RemoveCollectionDialog.run` chama `tabs.closeCollection(id)`, que remove as abas sem o aviso. `RequestDraftsState` não esquece rascunhos de coleções/workspaces que saíram de cena (vazamento em memória). *Já resolvido:* sair do app passa pelo `before-quit` do main, que pergunta ao renderer (`QuitGuardState`).
-- **#13** — `RemoveCollectionDialog` fecha as abas antes de `collections.trash/close`; se a remoção falha, abas e rascunhos já se perderam.
-
-### Solução
-
-**Infraestrutura em `RequestDraftsState` e `TabsState`:** *já existem* `dirtyIn(collectionId, path?)`, `forget(collectionId, path)`, a gravação única por chave e `TabsState.discard(predicate)` / o `Set` de abas fechando (entregues com #2, #14, #21 e #9a). Falta:
-- `confirmDiscard(scope)`: extraído do `QuitGuardState` (que passa a usá-lo); mensagem com os títulos das abas e `ConfirmState.choose` com **Save All** (falha → mostra o erro e cancela), **Discard** e **Cancel**. Retorna `true` quando a ação pode seguir.
-
-**Fluxos:**
-
-| Fluxo | Mudança |
-| ----- | ------- |
-| Trocar de workspace | `confirmDiscard('all')` antes do `flush`; cancelado → não troca; depois, `forget` dos rascunhos do anterior. |
-| Remover workspace ativo | Igual. |
-| Remover coleção (#1, #13) | `confirmDiscard({ collectionId })` depois da escolha; **só após o sucesso**: `tabs.discard`, `drafts.forget`, `responses.forget` (fase 3). Falhou → nada muda. |
-
-### Cenários
-
-- Trocar de workspace com 2 requests sujas: Cancel mantém; Save All grava e troca; Discard troca sem gravar.
-- Remover coleção em pasta somente leitura ("Remove and Delete Files"): erro aparece e as abas continuam.
 
 ---
 
@@ -85,7 +55,6 @@ Importar .zip feito pelo Finder; importar .zip com `otto-environments.json` inv�
 
 ### Problemas
 
-- **#7** — `ResponsesState` usa a chave `collectionId:path`; rename e drag & drop (`CollectionsSidebar` → `relocate`) atualizam abas, rascunhos e pastas expandidas, mas não as respostas. Durante um envio, o resultado é descartado e o Cancel deixa de funcionar; o encadeamento perde a resposta em cache.
 - **#8** — `FsCollectionWatcher` fecha o watcher no `error` e `CollectionService.startWatching` mantém a entrada no `Map`, então nunca recria; o timer do debounce não é limpo. Após desmontar/remontar a pasta ou `EMFILE`, mudanças externas param de aparecer até reiniciar.
 - **#9b** — cada operação do `CollectionService` chama `emitChanged` e o watcher dispara outro `changed`; `CollectionsState.refresh` relê árvore e manifesto; a `RequestView` relê o arquivo a cada nova árvore (objeto novo a cada refresh). E/S e IPC desnecessários, request "piscando".
 - **#10** — `interpolateRequest` (`electron/shared/http/interpolate.ts`) interpola o body sempre; `buildHttpRequest` só o descarta depois. Uma request trocada de POST para GET com `{{id}}` no JSON não envia.
@@ -94,7 +63,6 @@ Importar .zip feito pelo Finder; importar .zip com `otto-environments.json` inv�
 
 ### Solução
 
-- **#7:** `ResponsesState.relocate(collectionId, from, to)` (mesma regra de prefixo do rascunho, preservando execução em andamento) e `ResponsesState.forget(collectionId, prefix?)`, chamados junto com `drafts.relocate` e nos fluxos da fase 1. Conferir se o `RequestHistoryState` também é indexado por caminho.
 - **#8:** `ICollectionWatcher.watch(root, onChange, onError)`; no erro limpa o timer, fecha e avisa. O serviço remove a entrada e tenta de novo com backoff (1 s, 5 s, 30 s, depois a cada 60 s) enquanto a coleção estiver aberta; `refresh` recria o watcher se não houver.
 - **#9b:** no main, `emitChanged` abre uma janela de supressão (ex.: 500 ms, maior que o debounce) para o watcher daquela coleção; no renderer, a `RequestView` compara uma assinatura do próprio nó (`method`, nome, `mtime` se o main passar a enviar) e ignora leituras cujo `collectionId`/`path` já mudou.
 - **#10:** só interpolar o body quando `hasBody(method)`.
@@ -103,7 +71,7 @@ Importar .zip feito pelo Finder; importar .zip com `otto-environments.json` inv�
 
 ### Cenários
 
-Renomear request com resposta (a resposta fica; durante o envio, o Cancel funciona); remover e recriar a pasta da coleção (mudanças externas voltam sozinhas); salvar uma request gera um único reload; GET com `{{x}}` no body envia; spec servido como `application/octet-stream` importa; editar o `workspace.yaml` por fora atualiza a interface.
+Remover e recriar a pasta da coleção (mudanças externas voltam sozinhas); salvar uma request gera um único reload; GET com `{{x}}` no body envia; spec servido como `application/octet-stream` importa; editar o `workspace.yaml` por fora atualiza a interface.
 
 ---
 
@@ -131,6 +99,9 @@ Renomear request com resposta (a resposta fica; durante o envio, o Cancel funcio
 
 | # | Problema | Como foi resolvido |
 | - | -------- | ------------------ |
+| 1 | Trocar de workspace ou remover coleção descartava rascunhos sem aviso | `UnsavedChangesState.confirmDiscard(scope, { verb })` (extraído do `QuitGuardState`, que passa a usá-lo) pergunta **Save All** / **Discard and …** / **Cancel**, listando as abas; se algum arquivo não puder ser gravado, mostra o motivo e deixa descartar o resto ou desistir. Usado ao sair do app, ao trocar, criar ou importar workspace (`WorkspacesState.activate`), ao remover o workspace ativo e ao remover coleção. Depois da ação, os rascunhos que saíram de cena são esquecidos (`forgetAll` / `forgetCollection`). (2026-12-13) |
+| 7 | Resposta sumia ao renomear/mover e ficava presa após excluir | `ResponsesState.relocate` (mesma regra de prefixo dos rascunhos) e `forget`, chamados no `relocate` da barra lateral, na exclusão e na remoção de coleção. A conclusão do envio procura a execução pelo `requestId`, então renomear durante o envio mantém o resultado, o Cancel e o histórico. (2026-12-13) |
+| 13 | Remover coleção fechava as abas antes de confirmar o sucesso | `RemoveCollectionDialog` só fecha abas e esquece rascunhos e respostas depois que `close`/`trash` deu certo; se falhar, mostra o erro e nada muda. (2026-12-13) |
 | 2 | Salvar sobrescrevia sem aviso mudanças externas | `DraftEntry` guarda `disk` (último conteúdo lido, normalizado) e `external`. `loaded()` com rascunho sujo e disco diferente do conhecido preenche `external`; a `RequestView` mostra o aviso com **Reload from Disk** / **Keep My Version**. `save()` relê o arquivo antes de gravar e pede "Overwrite" se ele mudou por fora (pega também o caso em que o watcher não avisou). Cenário `Request changed on disk` no `audit:a11y`. (2026-12-13) |
 | 9a | Gravações concorrentes da mesma request | `RequestDraftsState.save` serializa por chave (`saving`); a segunda chamada espera a primeira e só grava se ainda houver diferença. O eco do watcher durante a gravação é ignorado. (2026-12-13) |
 | 14 | Excluir request suja deixava aba "fantasma" | Uma única confirmação, que já cita o descarte das alterações; depois `TabsState.discard` (sem o guard) e `RequestDraftsState.forget`. (2026-12-13) |

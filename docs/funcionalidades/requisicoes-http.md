@@ -50,7 +50,7 @@ Painel com status colorido, tempo, tamanho e redirecionamento, e as abas:
 
 - **Body:** Pretty (JSON formatado, com filtro **JSONPath** do próprio motor ou **JMESPath**), Raw e Preview (HTML em `iframe sandbox=""` com CSP, sem scripts — recursos externos só com o toggle; imagens, inclusive SVG; PDF no visualizador do Chromium). *Save as example* cria um exemplo para o mock server.
 - **Headers** e **Cookies** recebidos, com os enviados também (preferências *Show request headers/cookies*).
-- **Timings** e **Console** (logs dos scripts, com origem `[pre-request · folder api]`, e a timeline de rede).
+- **Timings** e **Console** (logs dos scripts, com origem `[pre-request · folder api]`, e a timeline de rede). Valores de variáveis secretas aparecem como `{{$.nome}}` na timeline, nas mensagens de erro e no histórico (logs de scripts e o corpo da resposta ficam como vieram).
 
 ## Cookies
 

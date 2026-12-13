@@ -59,25 +59,35 @@ Detalhes da solução na tabela Resolvidos de [correcoes.md](correcoes.md#resolv
 
 ## 🟠 Médio
 
-### M1 — A resposta some ao renomear a request (#7, confirmado)
+### M1 — A resposta some ao renomear a request (#7) ✅ resolvido
 
 Depois de renomear pela barra lateral, o painel de resposta volta ao estado vazio.
 
-### M2 — Trocar de workspace com rascunho não avisa (#1, parcial)
+Resolvido em 2026-12-13: as respostas acompanham rename e drag & drop, inclusive durante o envio (o resultado chega, o Cancel funciona e o histórico registra). Ver #7 em [correcoes.md](correcoes.md#resolvidos).
+
+### M2 — Trocar de workspace com rascunho não avisa (#1) ✅ resolvido
 
 Trocar para outro workspace com uma request suja não pergunta nada. Na mesma sessão, ao voltar, o rascunho ainda estava em memória, então a perda de dados é menor do que o backlog descreve; continuam a falta de aviso e o acúmulo de rascunhos em memória.
 
-### M3 — Segredo aparece em texto puro no Console da resposta (novo)
+Resolvido em 2026-12-13: trocar, criar, importar ou remover o workspace ativo e remover coleção perguntam **Save All** / **Discard** / **Cancel**; os rascunhos que saem de cena são esquecidos. Ver #1 e #13 em [correcoes.md](correcoes.md#resolvidos).
+
+### M3 — Segredo aparece em texto puro no Console da resposta ✅ resolvido
 
 Com a variável secreta `token` na URL, o Console mostra `* Preparing request to …&t=segredo123` e `> POST /echo?…&t=segredo123`. A tela de ambientes diz que segredos ficam mascarados (no histórico). Risco ao compartilhar tela ou copiar o log com o botão de copiar.
 
-### M4 — Importar cURL descarta header de autorização (novo)
+Resolvido em 2026-12-13: o Console, a mensagem de erro e o lado da requisição no histórico mostram `{{$.nome}}` no lugar dos valores secretos em escopo (também na forma codificada para URL). Logs de scripts ficam como estão (só um script com "Read secret variables" vê o valor). O corpo da resposta não é alterado: é o que o servidor devolveu.
+
+### M4 — Importar cURL descarta header de autorização ✅ resolvido
 
 Com `-H 'Authorization: Bearer abc'` e `-u user:pass` no mesmo comando, só o `Basic` é enviado e o Bearer some sem aviso. O curl real dá prioridade ao `-H` explícito. Ver `parseCurl` em `electron/shared/http/curl-import.ts`.
 
-### M5 — Barra de abas da request transborda na largura padrão (novo)
+Resolvido em 2026-12-13: um `Authorization` explícito prevalece sobre o `-u`, como no curl. Bearer vira a auth da request; outros esquemas ficam como header e o `-u` é ignorado.
+
+### M5 — Barra de abas da request transborda na largura padrão ✅ resolvido
 
 Em 1280 px, as abas Params/Body/Headers/Auth/Docs/Pre-request/Post-response/Examples/History não cabem: a aba ativa fica fora da área visível ("…ly" no lugar de "Body") e, depois de rolar, a aba que aparece destacada pode não corresponder ao conteúdo mostrado.
+
+Resolvido em 2026-12-13: a diretiva `ActiveTabInView` (`src/app/shared/active-tab-in-view.directive.ts`), nas abas da request e da resposta, rola até a aba ativa a cada troca e quando a barra muda de tamanho (inclusive ao voltar para a aba do editor, que zerava a rolagem). Causa do destaque errado: no build de produção o `data-pc-name` do PrimeNG sai minificado e o indicador dele nunca é posicionado; valia só a classe `p-tab-active`, fora da área visível.
 
 ### ~~M6 — Build quebra por causa de `~/.pnp.cjs` (ambiente)~~ ✅ resolvido em 2026-12-13
 

@@ -8,6 +8,7 @@ O formato dos arquivos está em [persistencia.md](../arquitetura/persistencia.md
 - **Seletor na barra de título:** lista (ativo marcado; nomes repetidos mostram a pasta), *New Workspace*, *Import Workspace* e *Manage Workspaces* (trocar, renomear, exportar, mostrar na pasta, remover da lista). O ativo é o aberto por último.
 - **New Workspace** pede só o nome; nome cujo slug já existe como pasta é recusado.
 - **Overview do workspace** (aba fixa, primeira da faixa): contadores, ações rápidas e **cards das coleções** (abrir, duplicar com os ambientes, exportar, remover). Em janelas baixas o topo fica compacto.
+- Trocar, criar ou importar workspace, remover o ativo ou remover uma coleção com requests não salvas pergunta **Save All** / **Discard and …** / **Cancel** (`UnsavedChangesState`, o mesmo aviso de sair do app). Depois, os rascunhos que saíram de cena são esquecidos.
 - Trocar de workspace grava antes as abas pendentes (`TabsState.flush`), para nunca salvar abas no workspace errado.
 - O "My Workspace" antigo (sem pasta) ganha `<base>/my-workspace` ao carregar; coleções que já tinha continuam onde estavam.
 
