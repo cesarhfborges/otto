@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ipcErrorMessage } from '../core/bridge/ipc-error';
 import { EnterSubmit } from './enter-submit.directive';
+import { FOLDER_NAME_PATTERN, FOLDER_NAME_RULE, nameError, revealNameError } from './name-validation';
 
 /** O que o diálogo pede: título, nome inicial e a ação executada com o nome escolhido. */
 export interface NameRequest {
@@ -17,8 +18,6 @@ export interface NameRequest {
     folder?: boolean;
     submit: (name: string) => Promise<void>;
 }
-
-const FOLDER_NAME = /^[^./\\][^/\\]*$/;
 
 /**
  * Pede um nome antes de uma ação (renomear ou duplicar coleção, pasta, requisição ou ambiente).
@@ -32,9 +31,11 @@ const FOLDER_NAME = /^[^./\\][^/\\]*$/;
             <form appEnterSubmit (ngSubmit)="submit()" class="flex flex-col gap-4">
                 <div class="flex flex-col gap-2">
                     <label for="entry-name" class="font-medium">Name</label>
-                    <input #nameInput pInputText id="entry-name" [formControl]="name" autocomplete="off" [attr.aria-describedby]="request()?.folder ? 'entry-name-help' : null" />
-                    @if (request()?.folder) {
-                        <small id="entry-name-help" class="text-muted-color">Cannot contain "/" or "\\" or start with ".".</small>
+                    <input #nameInput pInputText id="entry-name" [formControl]="name" autocomplete="off" [attr.aria-describedby]="describedBy()" [attr.aria-invalid]="!!nameError(name)" [invalid]="!!nameError(name)" />
+                    @if (nameError(name); as message) {
+                        <p-message id="entry-name-error" severity="error" size="small" variant="simple">{{ message }}</p-message>
+                    } @else if (request()?.folder) {
+                        <small id="entry-name-help" class="text-muted-color">{{ folderRule }}</small>
                     }
                 </div>
                 @if (error(); as message) {
@@ -45,7 +46,7 @@ const FOLDER_NAME = /^[^./\\][^/\\]*$/;
             </form>
             <ng-template #footer>
                 <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="close()" />
-                <p-button [label]="request()?.acceptLabel ?? 'OK'" [icon]="request()?.acceptIcon ?? 'pi pi-check'" (onClick)="submit()" [loading]="busy()" [disabled]="name.invalid" />
+                <p-button [label]="request()?.acceptLabel ?? 'OK'" [icon]="request()?.acceptIcon ?? 'pi pi-check'" (onClick)="submit()" [loading]="busy()" />
             </ng-template>
         </p-dialog>
     `
@@ -57,6 +58,8 @@ export class NameDialog {
 
     protected readonly busy = signal(false);
     protected readonly error = signal<string | null>(null);
+    protected readonly nameError = (control: AbstractControl) => nameError(control);
+    protected readonly folderRule = FOLDER_NAME_RULE;
     protected readonly name = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120), (control) => this.validateName(control)] });
 
     constructor() {
@@ -71,12 +74,20 @@ export class NameDialog {
         });
     }
 
+    protected describedBy(): string | null {
+        return this.nameError(this.name) ? 'entry-name-error' : this.request()?.folder ? 'entry-name-help' : null;
+    }
+
     protected focusName(): void {
         this.nameInput()?.nativeElement.select();
     }
 
     protected async submit(): Promise<void> {
         const request = this.request();
+
+        if (request && this.name.invalid) {
+            revealNameError(this.name, 'entry-name');
+        }
 
         if (!request || this.name.invalid || this.busy()) {
             return;
@@ -108,6 +119,6 @@ export class NameDialog {
             return { required: true };
         }
 
-        return this.request()?.folder && !FOLDER_NAME.test(value) ? { pattern: true } : null;
+        return this.request()?.folder && !FOLDER_NAME_PATTERN.test(value) ? { pattern: true } : null;
     }
 }

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { emptyRequest, HTTP_METHODS, type HttpMethod } from '@shared/models';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -12,6 +12,7 @@ import { CollectionsState } from '../../core/state/collections.state';
 import { TabsState } from '../../core/state/tabs.state';
 import { UiState } from '../../core/state/ui.state';
 import { EnterSubmit } from '../../shared/enter-submit.directive';
+import { nameError, notBlank, revealNameError } from '../../shared/name-validation';
 
 /** Cria um arquivo de requisição na pasta escolhida e abre em uma aba. */
 @Component({
@@ -25,7 +26,19 @@ import { EnterSubmit } from '../../shared/enter-submit.directive';
                 </p>
                 <div class="flex flex-col gap-2">
                     <label for="request-name" class="font-medium">Name</label>
-                    <input pInputText id="request-name" formControlName="name" autocomplete="off" placeholder="List users" />
+                    <input
+                        pInputText
+                        id="request-name"
+                        formControlName="name"
+                        autocomplete="off"
+                        placeholder="List users"
+                        [attr.aria-describedby]="nameError(form.controls.name) ? 'request-name-error' : null"
+                        [attr.aria-invalid]="!!nameError(form.controls.name)"
+                        [invalid]="!!nameError(form.controls.name)"
+                    />
+                    @if (nameError(form.controls.name); as message) {
+                        <p-message id="request-name-error" severity="error" size="small" variant="simple">{{ message }}</p-message>
+                    }
                 </div>
                 <div class="flex flex-col gap-2">
                     <label for="request-url" class="font-medium">URL</label>
@@ -42,7 +55,7 @@ import { EnterSubmit } from '../../shared/enter-submit.directive';
             </form>
             <ng-template #footer>
                 <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="close()" />
-                <p-button label="Create" (onClick)="submit()" icon="pi pi-check" [loading]="busy()" [disabled]="form.invalid" />
+                <p-button label="Create" (onClick)="submit()" icon="pi pi-check" [loading]="busy()" />
             </ng-template>
         </p-dialog>
     `
@@ -56,10 +69,11 @@ export class NewRequestDialog {
     protected readonly methods = [...HTTP_METHODS];
     protected readonly urlPlaceholder = '{{$.baseUrl}}/users';
     private readonly fb = inject(FormBuilder).nonNullable;
+    protected readonly nameError = (control: AbstractControl) => nameError(control);
     protected readonly busy = signal(false);
     protected readonly error = signal<string | null>(null);
     protected readonly form = this.fb.group({
-        name: ['', [Validators.required, Validators.maxLength(200)]],
+        name: ['', [notBlank, Validators.maxLength(200)]],
         method: this.fb.control<HttpMethod>('GET'),
         url: ['']
     });
@@ -73,6 +87,10 @@ export class NewRequestDialog {
 
     protected async submit(): Promise<void> {
         const target = this.ui.newRequestDialog();
+
+        if (target && this.form.invalid) {
+            revealNameError(this.form.controls.name, 'request-name');
+        }
 
         if (!target || this.form.invalid || this.busy()) {
             return;
