@@ -5,6 +5,7 @@ import { CollectionsState } from './collections.state';
 import { ConfirmState } from './confirm.state';
 import { EnvironmentsState } from './environments.state';
 import { TabsState } from './tabs.state';
+import { UnsavedChangesState } from './unsaved-changes.state';
 
 /**
  * Workspace ativo e lista de workspaces. Coordena a troca: grava as abas do
@@ -18,6 +19,7 @@ export class WorkspacesState {
     private readonly collections = inject(CollectionsState);
     private readonly environments = inject(EnvironmentsState);
     private readonly tabs = inject(TabsState);
+    private readonly unsaved = inject(UnsavedChangesState);
 
     private readonly listState = signal<WorkspaceSummary[]>([]);
     private readonly activeState = signal<Workspace | null>(null);
@@ -105,21 +107,28 @@ export class WorkspacesState {
         await this.refreshList();
     }
 
-    /** Tira da lista (a pasta continua no disco). Se for o ativo, volta para o padrão. */
-    async remove(id: EntityId): Promise<void> {
+    /** Tira da lista (a pasta continua no disco). Se for o ativo, volta para o padrão. Retorna `false` se o usuário desistir. */
+    async remove(id: EntityId): Promise<boolean> {
         const wasActive = id === this.activeState()?.id;
 
         if (wasActive) {
+            if (!(await this.unsaved.confirmDiscard('all', { verb: 'Remove' }))) {
+                return false;
+            }
+
             await this.tabs.flush();
         }
 
         await this.gateway.remove(id);
 
         if (wasActive) {
+            this.unsaved.forget('all');
             await this.load();
         } else {
             await this.refreshList();
         }
+
+        return true;
     }
 
     /** Recria a pasta de um workspace que sumiu; se for o ativo, recarrega. */
@@ -191,7 +200,12 @@ export class WorkspacesState {
         }
     }
 
+    /** Requisições não salvas: o usuário escolhe salvar, descartar ou desistir da troca. */
     private async activate(action: () => Promise<Workspace>, rethrow = false): Promise<void> {
+        if (!(await this.unsaved.confirmDiscard('all', { verb: 'Switch' }))) {
+            return;
+        }
+
         await this.tabs.flush();
 
         try {
@@ -206,6 +220,8 @@ export class WorkspacesState {
             return;
         }
 
+        // Os rascunhos eram do workspace anterior (já salvos ou descartados acima).
+        this.unsaved.forget('all');
         await this.load();
     }
 }

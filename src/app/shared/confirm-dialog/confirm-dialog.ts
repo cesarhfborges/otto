@@ -27,7 +27,7 @@ const SEVERITY_TONE: Record<ConfirmSeverity, string> = {
             <div class="flex min-w-0 flex-col gap-1 pt-1">
                 <p id="confirm-dialog-message" class="m-0 whitespace-pre-line break-words text-sm">{{ request.message }}</p>
                 @if (request.detail) {
-                    <p class="m-0 text-xs text-muted-color">{{ request.detail }}</p>
+                    <p class="m-0 whitespace-pre-line break-words text-xs text-muted-color">{{ request.detail }}</p>
                 }
             </div>
         </div>

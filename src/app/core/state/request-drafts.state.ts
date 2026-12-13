@@ -228,6 +228,16 @@ export class RequestDraftsState {
         this.entries.update((map) => new Map([...map].filter(([key]) => key !== prefix && !key.startsWith(`${prefix}/`))));
     }
 
+    /** Esquece os rascunhos de uma coleção (ex.: depois de removê-la do workspace). */
+    forgetCollection(collectionId: EntityId): void {
+        this.entries.update((map) => new Map([...map].filter(([key]) => splitKey(key).collectionId !== collectionId)));
+    }
+
+    /** Esquece todos os rascunhos (ex.: ao trocar de workspace). */
+    forgetAll(): void {
+        this.entries.set(new Map());
+    }
+
     private async confirmClose(tab: TabState): Promise<boolean> {
         if (tab.kind !== 'request' || !tab.collectionId || !tab.resourceRef) {
             return true;

@@ -3,6 +3,8 @@ import { MessageService } from 'primeng/api';
 import { ipcErrorMessage } from '../../core/bridge/ipc-error';
 import { CollectionsState } from '../../core/state/collections.state';
 import { ConfirmState } from '../../core/state/confirm.state';
+import { ResponsesState } from '../../core/state/responses.state';
+import { UnsavedChangesState } from '../../core/state/unsaved-changes.state';
 import { TabsState } from '../../core/state/tabs.state';
 import { UiState } from '../../core/state/ui.state';
 
@@ -19,6 +21,8 @@ export class RemoveCollectionDialog {
     private readonly collections = inject(CollectionsState);
     private readonly tabs = inject(TabsState);
     private readonly confirm = inject(ConfirmState);
+    private readonly unsaved = inject(UnsavedChangesState);
+    private readonly responses = inject(ResponsesState);
     private readonly messages = inject(MessageService);
 
     constructor() {
@@ -50,15 +54,21 @@ export class RemoveCollectionDialog {
             severity: 'danger'
         });
 
-        if (answer === 'cancel') {
+        if (answer === 'cancel' || !(await this.unsaved.confirmDiscard({ collectionId: id }, { verb: 'Remove' }))) {
             return;
         }
 
         try {
-            this.tabs.closeCollection(id);
             await (answer === 'alternative' ? this.collections.trash(id) : this.collections.close(id));
         } catch (error) {
+            // Nada muda: as abas e os rascunhos continuam abertos.
             this.messages.add({ severity: 'error', summary: 'Could not remove the collection', detail: ipcErrorMessage(error), life: 6000 });
+
+            return;
         }
+
+        this.tabs.closeCollection(id);
+        this.unsaved.forget({ collectionId: id });
+        this.responses.forget(id);
     }
 }
