@@ -266,6 +266,12 @@ export function parseCurl(command: string): CurlImport {
     const contentType = headers.find((header) => header.key.toLowerCase() === 'content-type')?.value ?? '';
     const body: RequestBody = form.length ? { type: 'multipart-form', fields: form } : data.length ? bodyFrom(data, json, contentType) : { type: 'none' };
 
+    // Sem Content-Type, o curl envia `-d`/`--data-*` como `application/x-www-form-urlencoded`. Um corpo
+    // que não é `chave=valor` fica como texto, com o header explícito para sair igual ao curl.
+    if (body.type === 'text' && !contentType) {
+        headers.push({ key: 'Content-Type', value: 'application/x-www-form-urlencoded', enabled: true });
+    }
+
     // Query string vira a lista de params (a URL fica sem ela).
     const { url: baseUrl, params } = extractQuery(url);
 
