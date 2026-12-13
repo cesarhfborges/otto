@@ -20,7 +20,7 @@ RequestView (rascunho) ──▶ ResponsesState.send
 
 ## Editor de requisição
 
-- **Rascunho** (`RequestDraftsState`) sobrevive à troca de abas; **Save** / `Ctrl+S` grava o YAML; ponto na aba indica alterações; fechar pede confirmação. Mudança externa no arquivo atualiza o editor só se não houver alterações locais (o conflito ainda não é detectado; ver [backlog](../backlog/correcoes.md)).
+- **Rascunho** (`RequestDraftsState`) sobrevive à troca de abas; **Save** / `Ctrl+S` grava o YAML; ponto na aba indica alterações; fechar pede confirmação. Mudança externa no arquivo atualiza o editor quando não há alterações locais; com alterações, aparece o aviso "This request changed on disk" com **Reload from Disk** (adota o disco) e **Keep My Version** (o próximo save grava por cima). Salvar relê o arquivo antes e, se ele mudou por fora, pergunta antes de sobrescrever. Gravações da mesma request são serializadas. Excluir uma request suja pede uma única confirmação, que já menciona o descarte.
 - **Método** num `p-select` na barra de URL (GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD, TRACE, CONNECT).
 - **URL** num `app-otto-input` com chips de variáveis; os params habilitados aparecem como sufixo cinza somente leitura (`?a=1&b=2`, preferência *Show query params in the URL*). Colar um `curl …` na URL importa a requisição.
 - Seções: **Params**, **Body** (oculta em GET/HEAD/TRACE/CONNECT), **Headers**, **Auth**, **Docs**, **Pre-request**, **Post-response**, **Examples** e **History**.

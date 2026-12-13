@@ -1,6 +1,6 @@
 # Correções pendentes
 
-Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**: os 18 itens abaixo continuam abertos. A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
+Defeitos conhecidos e o plano para corrigi-los. Revisado contra o código em **2026-11-09**; em **2026-12-13** saíram #2, #14, #21 e #9a (ver [Resolvidos](#resolvidos)). A numeração (#N) é a da análise original de 2026-10-20 e continua valendo em commits e conversas.
 
 Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcionalidades.md).
 
@@ -9,11 +9,7 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 | # | Problema | Prioridade | Fase |
 | - | -------- | ---------- | ---- |
 | 1 | Trocar de workspace ou remover coleção descarta rascunhos sem aviso (sair do app já pergunta) | 🔴 alta | 1 |
-| 2 | Salvar sobrescreve sem aviso mudanças externas (git pull, editor) | 🔴 alta | 1 |
 | 13 | Remover coleção fecha as abas antes de confirmar o sucesso | 🟠 média | 1 |
-| 14 | Excluir request com rascunho sujo pode deixar aba "fantasma" | 🟠 média | 1 |
-| 21 | Duplo clique em fechar abre duas confirmações | 🟡 baixa | 1 |
-| 9a | Gravações concorrentes da mesma request (`Ctrl+S` repetido, Save All durante Save) | 🟠 média | 1 |
 | 4 | Importação que falha deixa pasta pela metade e coleção órfã no banco | 🔴 alta | 2 |
 | 5 | Zips criados no macOS (`__MACOSX/`) não importam | 🔴 alta | 2 |
 | 16 | Listagem truncada em silêncio (10 mil entradas / 32 níveis) | 🟡 baixa | 2 |
@@ -39,20 +35,12 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 ### Problemas
 
 - **#1** — `WorkspacesState.activate()`/`remove()` só chamam `tabs.flush()` e recarregam, sem olhar `drafts.dirtyKeys()`; `RemoveCollectionDialog.run` chama `tabs.closeCollection(id)`, que remove as abas sem o aviso. `RequestDraftsState` não esquece rascunhos de coleções/workspaces que saíram de cena (vazamento em memória). *Já resolvido:* sair do app passa pelo `before-quit` do main, que pergunta ao renderer (`QuitGuardState`).
-- **#2** — `RequestDraftsState.loaded()`: com rascunho sujo, a versão do disco vai para `saved` e a edição local fica; `save()` grava por cima sem checar o disco. Grave num app de "coleções versionadas".
 - **#13** — `RemoveCollectionDialog` fecha as abas antes de `collections.trash/close`; se a remoção falha, abas e rascunhos já se perderam.
-- **#14** — `CollectionsSidebar.delete()` apaga o arquivo e depois chama `tabs.close()`, que passa pelo aviso; se o usuário mantém, a aba aponta para arquivo inexistente e salvar o recria.
-- **#21** — `TabsState.close()` (e os fechamentos em lote) não marca a aba como "fechando" enquanto o aviso está aberto.
-- **#9a** — `RequestDraftsState.save` não protege contra gravações concorrentes da mesma chave (`saved` só muda depois do IPC).
 
 ### Solução
 
-**Infraestrutura em `RequestDraftsState` e `TabsState`:**
-- `dirtyIn(collectionId?)`: chaves sujas, todas ou de uma coleção.
+**Infraestrutura em `RequestDraftsState` e `TabsState`:** *já existem* `dirtyIn(collectionId, path?)`, `forget(collectionId, path)`, a gravação única por chave e `TabsState.discard(predicate)` / o `Set` de abas fechando (entregues com #2, #14, #21 e #9a). Falta:
 - `confirmDiscard(scope)`: extraído do `QuitGuardState` (que passa a usá-lo); mensagem com os títulos das abas e `ConfirmState.choose` com **Save All** (falha → mostra o erro e cancela), **Discard** e **Cancel**. Retorna `true` quando a ação pode seguir.
-- `forget(collectionId, prefix?)`: remove rascunhos da coleção ou de um caminho.
-- Gravação única por chave: `Map<string, Promise<void>>`; a segunda chamada espera a primeira e só grava se ainda houver diferença.
-- `TabsState.close` com `Set` de IDs fechando; `TabsState.discard(predicate)` remove abas sem o guard (para fluxos já confirmados).
 
 **Fluxos:**
 
@@ -61,18 +49,11 @@ Fica fora daqui o que é funcionalidade nova: ver [funcionalidades.md](funcional
 | Trocar de workspace | `confirmDiscard('all')` antes do `flush`; cancelado → não troca; depois, `forget` dos rascunhos do anterior. |
 | Remover workspace ativo | Igual. |
 | Remover coleção (#1, #13) | `confirmDiscard({ collectionId })` depois da escolha; **só após o sucesso**: `tabs.discard`, `drafts.forget`, `responses.forget` (fase 3). Falhou → nada muda. |
-| Excluir request/pasta (#14) | Uma única confirmação ("…and discard unsaved changes in 2 requests"); depois `tabs.discard`, `drafts.forget`, `responses.forget`, sem o guard. |
-
-**Conflito com o disco (#2):** `DraftEntry.external: RequestDefinition | null` preenchido em `loaded()` quando o disco muda com rascunho sujo (mantendo `saved`). Aviso na `RequestView` (`p-message` warn, `role="alert"`): "This request changed on disk." com **Reload from Disk** e **Keep My Version**. `save()` com conflito pendente pede "Overwrite the version on disk?". O ponto da aba vira ícone de aviso (texto acessível "(changed on disk)").
 
 ### Cenários
 
 - Trocar de workspace com 2 requests sujas: Cancel mantém; Save All grava e troca; Discard troca sem gravar.
 - Remover coleção em pasta somente leitura ("Remove and Delete Files"): erro aparece e as abas continuam.
-- Excluir request suja: uma confirmação, sem aba fantasma.
-- Duplo clique no "×" de aba suja: um diálogo.
-- Editar, alterar o arquivo por fora e voltar: aviso; Reload adota o disco; Keep + Save grava a minha; Save direto pede confirmação.
-- `Ctrl+S` repetido rápido grava uma vez.
 
 ---
 
@@ -150,6 +131,10 @@ Renomear request com resposta (a resposta fica; durante o envio, o Cancel funcio
 
 | # | Problema | Como foi resolvido |
 | - | -------- | ------------------ |
+| 2 | Salvar sobrescrevia sem aviso mudanças externas | `DraftEntry` guarda `disk` (último conteúdo lido, normalizado) e `external`. `loaded()` com rascunho sujo e disco diferente do conhecido preenche `external`; a `RequestView` mostra o aviso com **Reload from Disk** / **Keep My Version**. `save()` relê o arquivo antes de gravar e pede "Overwrite" se ele mudou por fora (pega também o caso em que o watcher não avisou). Cenário `Request changed on disk` no `audit:a11y`. (2026-12-13) |
+| 9a | Gravações concorrentes da mesma request | `RequestDraftsState.save` serializa por chave (`saving`); a segunda chamada espera a primeira e só grava se ainda houver diferença. O eco do watcher durante a gravação é ignorado. (2026-12-13) |
+| 14 | Excluir request suja deixava aba "fantasma" | Uma única confirmação, que já cita o descarte das alterações; depois `TabsState.discard` (sem o guard) e `RequestDraftsState.forget`. (2026-12-13) |
+| 21 | Duplo clique em fechar abria duas confirmações e travava os diálogos | `TabsState` ignora novos pedidos de fechar uma aba com a pergunta aberta (`closing`). Causa do travamento: o `DynamicDialog` do PrimeNG só sai do `DialogService` no `onHide`, que não vem quando o diálogo fecha antes de terminar de abrir; daí `open()` devolvia `null` e toda confirmação (inclusive a de sair do app) virava "Cancel". `ConfirmState` abre com `duplicate: true` e força `ref.destroy()` 1 s depois do fechamento. (2026-12-13) |
 | 3 | "Duplicate" copiava o vínculo OpenAPI (`operation`) e, na pasta, também os `id` | `CollectionService.duplicate()` grava a cópia com `asCopy()` (sem `operation` nem `id`; o serializador gera `id` novo). Demais arquivos e requests inválidas são copiados byte a byte. `OpenApiService.localRequests()` avisa no log quando encontra `operation` repetido em cópias antigas. |
 | 6 | Request-view reaproveitada entre abas mostrava estado de outra request | O `TabHost` cria uma view por aba visitada e a mantém viva. A corrida restante (renomear/mover durante uma leitura) entra no #9b. |
 | 9 (parte) | `Ctrl+S` disparava duas vezes (atalho + acelerador do menu) | Aceleradores do menu com `registerAccelerator: false`; só o renderer trata a tecla. |

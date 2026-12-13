@@ -14,7 +14,7 @@
 | Workspaces em pastas, pasta base, importar/exportar .zip | ✅ Pronto · 🐞 #1, #4, #5, #19 | [colecoes-e-workspaces.md](funcionalidades/colecoes-e-workspaces.md) |
 | Coleções em disco (YAML), árvore, watcher, herança de pastas, avatar | ✅ Pronto · 🐞 #8, #9b, #16–#18 | [colecoes-e-workspaces.md](funcionalidades/colecoes-e-workspaces.md) |
 | Ambientes (coleção e globais), segredos cifrados | ✅ Pronto | [colecoes-e-workspaces.md](funcionalidades/colecoes-e-workspaces.md#ambientes-e-segredos) |
-| Editor de requisição (método, URL, params, body, headers, auth, docs, scripts, exemplos) | ✅ Pronto · 🐞 #2, #9a, #14 | [requisicoes-http.md](funcionalidades/requisicoes-http.md) |
+| Editor de requisição (método, URL, params, body, headers, auth, docs, scripts, exemplos) | ✅ Pronto | [requisicoes-http.md](funcionalidades/requisicoes-http.md) |
 | Motor HTTP (undici, proxy HTTP/SOCKS5, CAs, mTLS, TRACE/CONNECT) | ✅ Pronto | [requisicoes-http.md](funcionalidades/requisicoes-http.md#motor-http-main) |
 | Autenticação (14 tipos, inclusive Digest, NTLM, OAuth 1/2, AWS v4, Hawk, ASAP) | ✅ Pronto | [requisicoes-http.md](funcionalidades/requisicoes-http.md#autenticação) |
 | Resposta (Pretty/Raw/Preview, JSONPath/JMESPath, headers, cookies, timings, console) | ✅ Pronto · 🐞 #7 | [requisicoes-http.md](funcionalidades/requisicoes-http.md#resposta) |
@@ -27,7 +27,7 @@
 | Sincronização OpenAPI (diff, mesclagem, revisão) e exportação OpenAPI | ✅ Pronto · 🐞 #12 | [colecoes-e-workspaces.md](funcionalidades/colecoes-e-workspaces.md#sincronização-openapi) |
 | Importar Postman/Insomnia | ⬜ Não iniciado | [backlog](backlog/funcionalidades.md) |
 | Atalhos configuráveis e paleta de comandos | ✅ Pronto | [atalhos.md](funcionalidades/atalhos.md) |
-| Layout, Preferences, temas, acessibilidade (axe automatizado) | ✅ Pronto · 🐞 #21, #22 | [interface-e-acessibilidade.md](funcionalidades/interface-e-acessibilidade.md) |
+| Layout, Preferences, temas, acessibilidade (axe automatizado) | ✅ Pronto · 🐞 #22 | [interface-e-acessibilidade.md](funcionalidades/interface-e-acessibilidade.md) |
 | Build Linux/Windows/macOS, release automática, canal beta | ✅ Pronto | [build-e-release.md](operacao/build-e-release.md) |
 | Atualização automática (AppImage/NSIS; demais só avisam) | ✅ Pronto | [build-e-release.md](operacao/build-e-release.md#atualização-automática) |
 | Atalho no menu de aplicativos do Linux | ✅ Pronto | [build-e-release.md](operacao/build-e-release.md#pacotes) |
@@ -50,6 +50,7 @@ Mais recente primeiro. Uma linha por entrega; o detalhe está nos documentos de 
 
 | Data | Entrega |
 | ---- | ------- |
+| 2026-12-13 | Correções #2 (conflito com mudança externa ao salvar), #14 (excluir request suja), #21 (duplo clique no × travava as confirmações e o fechamento do app) e #9a (gravações concorrentes); levantamento em `docs/backlog/levantamento-2026-12-13.md`. |
 | 2026-11-09 | Documentação reorganizada (`docs/` por assunto, análise + plano de correções unificados, planos implementados incorporados às funcionalidades). |
 | 2026-11-09 | Atalho no menu de aplicativos do Linux (Preferences → General). |
 | 2026-11-09 | Editor de scripts: autocomplete restrito ao sandbox (cookies, métodos de valor, snippets), duplicar linha, aviso de nomes indefinidos; formatar corpo/script em `Mod+Alt+Shift+L`. |

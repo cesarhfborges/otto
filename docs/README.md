@@ -24,6 +24,8 @@ Documentação técnica do projeto. O [README da raiz](../README.md) cobre o uso
 | **Backlog** | |
 | [backlog/correcoes.md](backlog/correcoes.md) | Defeitos conhecidos e o plano de correção em fases. |
 | [backlog/funcionalidades.md](backlog/funcionalidades.md) | Funcionalidades ainda não implementadas. |
+| [backlog/levantamento-2026-12-13.md](backlog/levantamento-2026-12-13.md) | Testes exploratórios no app real: problemas por gravidade (grave, médio, baixo). |
+| [backlog/plano-selecao-de-texto.md](backlog/plano-selecao-de-texto.md) | Plano: bloquear a seleção de texto na interface e liberar só no conteúdo (locais levantados e estratégia). |
 | **Referências externas** | |
 | [referencias/primeng/](referencias/primeng/) | `llms.txt`, `llms-full.txt` e `button.md` do PrimeNG 21 (contexto para agentes de IA). |
 
