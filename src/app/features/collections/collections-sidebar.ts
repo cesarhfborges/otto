@@ -688,9 +688,11 @@ export class CollectionsSidebar {
 
     private async confirmDelete(target: SidebarNodeData): Promise<void> {
         const name = this.labelOf(target);
+        const unsaved = this.drafts.dirtyIn(target.collectionId, target.path).length;
+        const discardNote = !unsaved ? '' : target.kind === 'folder' ? ` Unsaved changes in ${unsaved === 1 ? '1 request' : `${unsaved} requests`} will be discarded.` : ' Its unsaved changes will be discarded.';
         const accepted = await this.confirm.ask({
             header: target.kind === 'folder' ? 'Delete folder' : 'Delete request',
-            message: target.kind === 'folder' ? `Move the folder "${name}" and everything inside it to the trash?` : `Move the request "${name}" to the trash?`,
+            message: (target.kind === 'folder' ? `Move the folder "${name}" and everything inside it to the trash?` : `Move the request "${name}" to the trash?`) + discardNote,
             acceptLabel: 'Move to Trash',
             acceptIcon: 'pi pi-trash',
             detail: 'It can be restored from the system trash.',
@@ -706,12 +708,10 @@ export class CollectionsSidebar {
         try {
             await this.files.remove(target.collectionId, target.path);
 
-            // Abas de requisições e pastas removidas (a própria ou as de dentro da pasta) são fechadas.
-            for (const tab of this.tabs.tabs()) {
-                if ((tab.kind === 'request' || tab.kind === 'folder') && tab.collectionId === target.collectionId && (tab.resourceRef === target.path || tab.resourceRef?.startsWith(`${target.path}/`))) {
-                    this.tabs.close(tab.id);
-                }
-            }
+            // O descarte já foi confirmado junto com a exclusão: as abas da requisição (ou das de
+            // dentro da pasta) saem sem perguntar de novo, e os rascunhos são esquecidos.
+            this.tabs.discard((tab) => (tab.kind === 'request' || tab.kind === 'folder') && tab.collectionId === target.collectionId && (tab.resourceRef === target.path || !!tab.resourceRef?.startsWith(`${target.path}/`)));
+            this.drafts.forget(target.collectionId, target.path);
         } catch (error) {
             this.messages.add({ severity: 'error', summary: 'Could not delete', detail: ipcErrorMessage(error) });
         }

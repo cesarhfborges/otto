@@ -252,6 +252,19 @@ async function auditRequest(theme) {
     await waitFor(`!!document.querySelector('[role="dialog"]')`, 'the code dialog');
     await audit(`Generate code dialog (${theme})`);
     await closeOverlay();
+
+    // Conflito: edição local pendente e o arquivo alterado por fora do app.
+    await evaluate(`document.querySelector('[aria-label="Request URL"]').focus()`);
+    await send('Input.insertText', { text: '/local' });
+    await waitFor(`[...document.querySelectorAll('[role="tab"]')].some((t) => t.textContent.includes('unsaved changes'))`, 'the unsaved changes marker');
+
+    const file = path.join(seeded.path, 'items.yaml');
+
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/^url: .*$/m, `url: ${echoUrl}?disk=${theme}`));
+    await waitFor(`document.body.innerText.includes('changed on disk')`, 'the changed on disk warning');
+    await audit(`Request changed on disk (${theme})`);
+    await click('button', 'Reload from Disk');
+    await waitFor(`!document.body.innerText.includes('changed on disk')`, 'the warning to go away');
 }
 
 async function auditCollection(theme) {

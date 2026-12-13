@@ -150,6 +150,16 @@ import { OttoInput } from '../../shared/template-editor';
                 >
             }
 
+            @if (conflict()) {
+                <p-message severity="warn" size="small" styleClass="mx-3 mt-2">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span role="alert">This request changed on disk while you were editing it.</span>
+                        <p-button label="Reload from Disk" size="small" severity="secondary" [text]="true" (onClick)="reloadFromDisk()" />
+                        <p-button label="Keep My Version" size="small" severity="secondary" [text]="true" (onClick)="keepLocal()" />
+                    </div>
+                </p-message>
+            }
+
             <!--
                 Requisição × resposta redimensionável; o tamanho fica salvo (localStorage), um por layout.
                 O PrimeNG calcula direção e tamanhos ao iniciar: o @for recria o splitter quando o layout muda.
@@ -380,6 +390,8 @@ export class RequestView {
     protected readonly inheritedAuth = computed(() => this.templateContext.inheritedAuth(this.collectionId(), parentFolder(this.path())));
     private readonly templateContext = inject(TemplateContextService);
     protected readonly dirty = computed(() => this.drafts.isDirty(this.key()));
+    /** O arquivo mudou fora do app enquanto havia edições locais. */
+    protected readonly conflict = computed(() => this.drafts.hasConflict(this.key()));
     /** Aba inicial: Body quando o metodo aceita corpo, senão Params; volta ao padrão ao trocar de request ou de método com/sem corpo. */
     protected readonly section = linkedSignal<{ key: string; bodyAllowed: boolean }, Section>({
         source: () => ({ key: this.key(), bodyAllowed: this.bodyAllowed() }),
@@ -511,6 +523,14 @@ export class RequestView {
         } finally {
             this.saving.set(false);
         }
+    }
+
+    protected reloadFromDisk(): void {
+        this.drafts.reloadFromDisk(this.key());
+    }
+
+    protected keepLocal(): void {
+        this.drafts.keepLocal(this.key());
     }
 
     protected send(): void {

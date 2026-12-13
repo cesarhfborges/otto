@@ -43,6 +43,8 @@ export class TabsState {
     private saveTimer: ReturnType<typeof setTimeout> | undefined;
     /** Pergunta antes de fechar (ex.: requisição com alterações não salvas). */
     private closeGuard: ((tab: TabState) => boolean | Promise<boolean>) | null = null;
+    /** Abas com a pergunta do guard aberta. */
+    private readonly closing = new Set<EntityId>();
     /** Workspace dono das abas atuais; `null` até a restauração (nada é salvo antes disso). */
     private workspaceId: EntityId | null = null;
     /** Abas fechadas pelo usuário, da mais recente para a mais antiga. */
@@ -158,13 +160,41 @@ export class TabsState {
             return;
         }
 
-        if (!this.closeGuard) {
-            this.remove(id);
+        void this.guardedRemove(tab);
+    }
 
-            return;
+    /**
+     * Remove as abas que atendem ao predicado sem passar pelo guard: para fluxos que já
+     * confirmaram o descarte (ex.: excluir a requisição). A aba fixa nunca sai.
+     */
+    discard(predicate: (tab: TabState) => boolean): void {
+        for (const tab of this.tabsState().filter((t) => predicate(t) && !isPinnedTab(t))) {
+            this.remove(tab.id);
+        }
+    }
+
+    /**
+     * Consulta o guard e remove a aba se permitido. Enquanto a pergunta da aba está aberta,
+     * novos pedidos para ela (duplo clique no ×, Ctrl+W repetido) são ignorados.
+     */
+    private async guardedRemove(tab: TabState): Promise<boolean> {
+        if (this.closing.has(tab.id)) {
+            return false;
         }
 
-        void Promise.resolve(this.closeGuard(tab)).then((allowed) => allowed && this.remove(id));
+        this.closing.add(tab.id);
+
+        try {
+            const allowed = !this.closeGuard || (await this.closeGuard(tab));
+
+            if (allowed) {
+                this.remove(tab.id);
+            }
+
+            return allowed;
+        } finally {
+            this.closing.delete(tab.id);
+        }
     }
 
     private remove(id: EntityId): void {
@@ -201,18 +231,14 @@ export class TabsState {
         this.activate(id);
 
         for (const other of this.tabsState().filter((t) => t.collectionId === tab.collectionId && t.id !== id && !isPinnedTab(t))) {
-            if (!this.closeGuard || (await this.closeGuard(other))) {
-                this.remove(other.id);
-            }
+            await this.guardedRemove(other);
         }
     }
 
     /** Fecha todas as abas do contexto atual (menos a fixa), uma a uma (cada uma pode pedir confirmação). */
     async closeAll(): Promise<void> {
         for (const tab of this.visibleTabs().filter((t) => !isPinnedTab(t))) {
-            if (!this.closeGuard || (await this.closeGuard(tab))) {
-                this.remove(tab.id);
-            }
+            await this.guardedRemove(tab);
         }
     }
 

@@ -29,6 +29,14 @@ export interface ChoiceRequest extends ConfirmRequest {
 export type ConfirmAnswer = 'accept' | 'alternative' | 'cancel';
 
 /**
+ * Prazo para o diálogo fechado sair do DOM. O `DynamicDialog` do PrimeNG só se destrói no
+ * `onHide` do `p-dialog`, que não é emitido quando ele fecha antes de terminar de abrir
+ * (clique na máscara ou nova confirmação durante a animação). Sem a destruição forçada,
+ * a instância fica no `DialogService` e bloqueia os próximos diálogos.
+ */
+const DESTROY_FALLBACK_MS = 1000;
+
+/**
  * Confirmações modais baseadas em Promise, renderizadas pelo `ConfirmDialog` via DynamicDialog.
  * Só existe uma confirmação aberta por vez: uma nova cancela a anterior.
  */
@@ -63,19 +71,26 @@ export class ConfirmState {
             closeAriaLabel: 'Close',
             appendTo: 'body',
             style: { width: '30rem' },
-            breakpoints: { '640px': '92vw' }
+            breakpoints: { '640px': '92vw' },
+            // Um diálogo anterior ainda em animação de saída não pode impedir este de abrir.
+            duplicate: true
         });
 
         if (!ref) {
+            console.error('ConfirmState: the confirmation dialog could not be opened', request.header);
+
             return 'cancel';
         }
 
         this.ref = ref;
-        const answer = (await firstValueFrom(ref.onClose)) as ConfirmAnswer | undefined;
+        const answer = (await firstValueFrom(ref.onClose, { defaultValue: undefined })) as ConfirmAnswer | undefined;
 
         if (this.ref === ref) {
             this.ref = null;
         }
+
+        // Já destruído pelo fluxo normal, o `destroy()` não faz nada.
+        setTimeout(() => ref.destroy(), DESTROY_FALLBACK_MS);
 
         return answer ?? 'cancel';
     }
