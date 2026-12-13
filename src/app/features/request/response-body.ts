@@ -12,7 +12,21 @@ import { formatBytes } from '../../shared/format';
 import { type HighlightLanguage, highlightLanguageFor } from '../../shared/highlight';
 
 /** Acima disso o corpo é exibido parcialmente. */
+/** Acima disso o editor fica lento: mostra só o começo (cortado num fim de linha). */
 const MAX_DISPLAYED_CHARS = 1_000_000;
+/** O JSON é interpretado inteiro até este tamanho (formatação e filtro); acima, aparece como texto. */
+const MAX_PARSED_JSON_CHARS = 20_000_000;
+
+/** Começo de `code` que cabe no editor, terminando no último fim de linha antes do limite. */
+function clip(code: string): { code: string; clipped: boolean } {
+    if (code.length <= MAX_DISPLAYED_CHARS) {
+        return { code, clipped: false };
+    }
+
+    const end = code.lastIndexOf('\n', MAX_DISPLAYED_CHARS);
+
+    return { code: code.slice(0, end > 0 ? end : MAX_DISPLAYED_CHARS), clipped: true };
+}
 
 type ViewMode = 'pretty' | 'raw' | 'preview';
 type FilterLanguage = 'jsonpath' | 'jmespath';
@@ -52,7 +66,7 @@ function previewKind(response: HttpResponse): PreviewKind {
 function parseJson(response: HttpResponse): { ok: true; value: unknown } | { ok: false } {
     const looksJson = /\bjson\b|\+json/i.test(response.contentType ?? '') || /^\s*[[{]/.test(response.body);
 
-    if (response.bodyEncoding !== 'utf8' || !looksJson || response.body.length > MAX_DISPLAYED_CHARS) {
+    if (response.bodyEncoding !== 'utf8' || !looksJson || response.body.length > MAX_PARSED_JSON_CHARS) {
         return { ok: false };
     }
 
@@ -145,7 +159,7 @@ function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
                     <p class="m-0 text-sm text-muted-color">The response has no body.</p>
                 } @else {
                     @if (partial()) {
-                        <p class="m-0 mb-2 text-xs text-muted-color">Showing the first 1,000,000 characters.</p>
+                        <p class="m-0 mb-2 text-xs text-muted-color">The response is too large to show in full: showing the beginning (about 1,000,000 characters of {{ bytes(res.size) }}).</p>
                     }
                     <app-code-editor class="flex-1" inputId="body-content" [ariaLabel]="filtered() ? 'Filtered response body' : 'Response body'" [value]="shown().code" [language]="shown().language" readonly />
                 }
@@ -216,29 +230,30 @@ export class ResponseBody {
         return filtered.count === null ? 'Filtered with JMESPath.' : filtered.count === 0 ? 'No matches.' : `${filtered.count} match${filtered.count === 1 ? '' : 'es'}.`;
     });
 
-    protected readonly partial = computed(() => this.mode() !== 'preview' && !this.filtered() && this.response().body.length > MAX_DISPLAYED_CHARS);
-    protected readonly shown = computed<{ code: string; language: HighlightLanguage | null }>(() => {
+    protected readonly partial = computed(() => this.mode() !== 'preview' && this.shown().clipped);
+    protected readonly shown = computed<{ code: string; language: HighlightLanguage | null; clipped: boolean }>(() => {
         const response = this.response();
         const json = this.json();
 
         if (this.mode() === 'raw') {
-            const code = response.body.slice(0, MAX_DISPLAYED_CHARS);
+            const { code, clipped } = clip(response.body);
 
-            return { code, language: highlightLanguageFor(code, 'plaintext') };
+            return { code, language: highlightLanguageFor(code, 'plaintext'), clipped };
         }
 
+        // JSON grande também sai formatado: o corte é feito depois da formatação, por linha.
         if (json.ok) {
             const filtered = this.filtered();
             const value = filtered && !filtered.error ? filtered.value : json.value;
-            const code = value === undefined ? '' : JSON.stringify(value, null, 2);
+            const { code, clipped } = clip(value === undefined ? '' : JSON.stringify(value, null, 2));
 
-            return { code, language: highlightLanguageFor(code, 'json') };
+            return { code, language: highlightLanguageFor(code, 'json'), clipped };
         }
 
-        const code = response.body.slice(0, MAX_DISPLAYED_CHARS);
+        const { code, clipped } = clip(response.body);
         const looksXml = /\b(xml|html)\b|\+xml/i.test(response.contentType ?? '');
 
-        return { code, language: highlightLanguageFor(code, looksXml ? 'xml' : 'plaintext') };
+        return { code, language: highlightLanguageFor(code, looksXml ? 'xml' : 'plaintext'), clipped };
     });
 
     protected readonly htmlDoc = computed<SafeHtml>(() => {
