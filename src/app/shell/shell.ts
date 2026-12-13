@@ -148,7 +148,7 @@ export class Shell {
 
     protected readonly sidebarStateKey = SIDEBAR_SPLITTER_KEY;
     protected readonly sidebarSizes = [15, 85];
-    protected readonly sidebarSizesMinSizes = [5, 5];
+    protected readonly sidebarSizesMinSizes = [10, 40];
     /** Largura da barra lateral (%), para o `aria-valuenow` do divisor; começa pelo tamanho salvo. */
     protected readonly sidebarSize = signal(savedSplitterSize(SIDEBAR_SPLITTER_KEY, this.sidebarSizes[0]!));
     /**
